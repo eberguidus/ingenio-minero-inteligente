@@ -29,7 +29,7 @@ Mineral ─► CT-01 ─► TK-2 ─► ZR-01 ─► AV-01 ─► CT-03 ─► C
 | Carpeta | Contenido |
 |---|---|
 | [`docs`](docs) | Informe final en formato APA 7 (PDF y Word) y ficha de componentes |
-| [`plc`](plc) | Programa para **i-TRiLOGI 7.11** (`Ingenio_Minero.PC7`), listado del ladder (PDF), funciones TBASIC y tabla de entradas/salidas |
+| [`plc`](plc) | Programa para **i-TRiLOGI 7.11** (`Ingenio_Minero_RevF.PC7`), listado del ladder (PDF), funciones TBASIC y tabla de entradas/salidas |
 | [`esp32`](esp32) | HMI web del ESP32 (maestro Modbus) para Arduino IDE |
 | [`electrico`](electrico) | Plano eléctrico, cableado por etapas y guía de armado del tablero |
 | [`mecanico`](mecanico) | Planos de **corte láser** (DXF/SVG: MDF 2,5 mm, MDF 4 mm, acrílico 3 mm), despiece, plano general, identificación de piezas y maqueta 3D interactiva |
@@ -40,7 +40,7 @@ Mineral ─► CT-01 ─► TK-2 ─► ZR-01 ─► AV-01 ─► CT-03 ─► C
 
 ### Programa del PLC
 1. Instala **i-TRiLOGI 7.11** (Triangle Research International). La versión 6 no simuló correctamente este programa.
-2. Abre `plc/Ingenio_Minero.PC7`. El ladder y las 9 funciones TBASIC vienen dentro del mismo archivo.
+2. Abre `plc/Ingenio_Minero_RevF.PC7`. El ladder y las 9 funciones TBASIC vienen dentro del mismo archivo.
 3. Compila con **F8**, simula y transfiere al PLC por el puerto RS-485.
 
 ### HMI en el ESP32
