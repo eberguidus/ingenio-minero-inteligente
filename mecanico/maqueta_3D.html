@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maqueta completa · Ingenio Minero Inteligente</title>
+<style>
+:root{--bg:#14171a;--panel:#1b1f23;--panel2:#22272c;--fg:#ece8df;--muted:#9aa2a8;--line:#323a41;--org:#f08a24;--ok:#46c28a;--warn:#e5484d;}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:14px;overflow:hidden}
+#app{position:fixed;inset:0;display:grid;grid-template-columns:310px 1fr;grid-template-rows:1fr}
+#panel{background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;padding:14px 14px 20px;z-index:3}
+#panel h1{font-size:16px;margin:0 0 2px;letter-spacing:.02em}
+#panel .sub{color:var(--muted);font-size:12px;margin-bottom:12px}
+.sec{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+#stages{list-style:none;margin:0;padding:0}
+#stages li{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:8px;cursor:pointer;border:1px solid transparent}
+#stages li:hover{background:var(--panel2)}
+#stages li.sel{background:var(--panel2);border-color:var(--org)}
+#stages .n{flex:0 0 24px;height:24px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:12px;background:#394148;color:#cfd4d8}
+#stages li.done .n{background:var(--org);color:#1b1f23}
+#stages li.cur .n{background:var(--org);color:#1b1f23;box-shadow:0 0 0 3px rgba(240,138,36,.35)}
+#stages .t{flex:1;line-height:1.25}
+#stages .t small{display:block;color:var(--muted);font-size:11px}
+.row{display:flex;align-items:center;gap:8px;margin:7px 0}
+.row label{cursor:pointer;flex:1}
+input[type=range]{width:100%;accent-color:var(--org)}
+input[type=checkbox]{accent-color:var(--org);width:16px;height:16px}
+.btn{background:var(--panel2);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font:inherit;cursor:pointer}
+.btn:hover{border-color:var(--org)}
+.btn.on{background:var(--org);color:#1b1f23;border-color:var(--org);font-weight:600}
+#stage{position:relative;min-width:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lb{position:absolute;transform:translate(-50%,-100%);font-size:11px;font-weight:600;padding:2px 6px;border-radius:5px;background:rgba(20,23,26,.82);border:1px solid #4a535b;white-space:nowrap;color:#f2efe8}
+.lb.pause{border-color:var(--warn);color:#ff9a9d}
+.lb.num{width:22px;height:22px;padding:0;display:grid;place-items:center;border-radius:50%;background:var(--org);color:#1b1f23;border:0;font-size:12px;transform:translate(-50%,-50%);box-shadow:0 0 0 3px rgba(240,138,36,.3)}
+#cams{position:absolute;left:12px;top:12px;display:flex;flex-wrap:wrap;gap:6px;z-index:2;max-width:calc(100% - 24px)}
+#info{position:absolute;right:12px;top:12px;width:min(380px,calc(100% - 24px));max-height:calc(100% - 24px);overflow-y:auto;background:rgba(27,31,35,.94);border:1px solid var(--line);border-radius:12px;padding:14px 16px;z-index:2}
+#info h2{margin:0 0 4px;font-size:15px}
+#info .tag{display:inline-block;font-size:11px;color:#1b1f23;background:var(--org);border-radius:999px;padding:1px 8px;margin-bottom:6px;font-weight:600}
+#info p{margin:6px 0;line-height:1.45;color:#d9d6ce}
+#info h3{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:12px 0 4px}
+#info ul{margin:0;padding-left:18px;line-height:1.5;color:#d9d6ce}
+#info li{margin:2px 0}
+#info .warn{background:rgba(229,72,77,.12);border:1px solid rgba(229,72,77,.5);border-radius:8px;padding:8px 10px;margin-top:10px;color:#ffc9cb;line-height:1.45}
+#info .key{background:rgba(240,138,36,.12);border:1px solid rgba(240,138,36,.5);border-radius:8px;padding:8px 10px;margin-top:10px;color:#ffe2c2;line-height:1.45}
+#info ol{padding-left:20px;margin:6px 0;line-height:1.5}
+#info ol li{margin:5px 0}
+
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0 2px}
+.modes .btn{padding:8px 6px;font-size:13px;line-height:1.2}
+#tparts{list-style:none;margin:0;padding:0}
+#tparts li{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:8px;cursor:pointer;border:1px solid transparent}
+#tparts li:hover{background:var(--panel2)}
+#tparts li.sel{background:var(--panel2);border-color:var(--org)}
+#tparts .n{flex:0 0 24px;height:24px;border-radius:6px;display:grid;place-items:center;font-weight:700;font-size:12px;background:#394148;color:#cfd4d8}
+#tparts li.sel .n{background:var(--org);color:#1b1f23}
+#tparts .t{flex:1;line-height:1.25}
+#tparts .t small{display:block;color:var(--muted);font-size:11px}
+.leg{display:grid;grid-template-columns:14px 1fr;gap:4px 8px;align-items:center;font-size:12px;margin:6px 0}
+.leg i{display:block;width:14px;height:14px;border-radius:3px}
+.camset{display:flex;flex-wrap:wrap;gap:6px}
+.lb.dim{border-color:#6b7780;color:#b9c2c9;background:rgba(20,23,26,.7)}
+.lb.wire{border-color:#8a6cd6;color:#d8cbff}
+@media (min-width:821px){#cams{max-width:calc(100% - 420px)}}
+#toggleInfo{display:none}
+@media (max-width:820px){
+  #app{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  #panel{max-height:34vh;border-right:0;border-bottom:1px solid var(--line)}
+  #info{top:auto;bottom:10px;right:10px;left:10px;width:auto;max-height:46%}
+  #cams{top:8px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="panel">
+    <h1>Maqueta completa</h1>
+    <div class="sub">Ingenio Minero Inteligente · base 120 × 60 cm · medidas del plano rev. D</div>
+    <div class="modes"><button class="btn on" data-mode="planta">Maqueta de la planta</button><button class="btn" data-mode="tablero">Tablero eléctrico 3D</button></div>
+    <div id="pPlanta">
+    <div class="sec">Etapas de armado</div>
+    <ul id="stages"></ul>
+    <div class="sec">Armado hasta la etapa <b id="nv">9</b></div>
+    <input id="slider" type="range" min="0" max="9" step="1" value="9">
+    <div class="row"><input id="ghost" type="checkbox" checked><label for="ghost">Mostrar lo que falta en transparente</label></div>
+    <div class="row"><input id="flow" type="checkbox"><label for="flow">Animar el flujo del mineral</label></div>
+    <div class="row"><input id="lbl" type="checkbox" checked><label for="lbl">Etiquetas de los equipos</label></div>
+    <div class="sec">Zaranda y CT-03</div>
+    <button class="btn" id="linkBtn" style="width:100%">¿Cómo se conectan la zaranda y CT-03?</button>
+    </div>
+    <div id="pTab" style="display:none">
+      <div class="sec">Piezas del tablero (clic para ver)</div>
+      <ul id="tparts"></ul>
+      <div class="sec">Vista</div>
+      <div class="row"><label for="door" style="flex:0 0 auto">Puerta</label><input id="door" type="range" min="0" max="125" step="1" value="105"></div>
+      <div class="row"><label for="wall" style="flex:0 0 auto">Caja</label><input id="wall" type="range" min="0" max="100" step="1" value="22"></div>
+      <div class="row"><input id="wires" type="checkbox"><label for="wires">Cableado esquemático</label></div>
+      <div class="row"><input id="dims" type="checkbox" checked><label for="dims">Medidas</label></div>
+      <div class="row"><input id="tlbl" type="checkbox" checked><label for="tlbl">Etiquetas</label></div>
+      <p style="color:#9aa2a8;font-size:11px;line-height:1.4">Medidas en cm sobre la placa de 36 × 36. El cableado es esquemático: no es el recorrido real por las canaletas.</p>
+    </div>
+  </aside>
+  <main id="stage">
+    <canvas id="c"></canvas>
+    <div id="labels"></div>
+    <div id="cams">
+      <div class="camset" id="camP">
+      <button class="btn on" data-cam="iso">Vista general</button>
+      <button class="btn" data-cam="top">Planta</button>
+      <button class="btn" data-cam="front">Frontal</button>
+      <button class="btn" data-cam="left">Lado izquierdo</button>
+      <button class="btn" data-cam="zar">Zaranda → CT-03</button>
+      <button class="btn" data-cam="ct01">CT-01 → TK-2</button>
+      </div>
+      <div class="camset" id="camT" style="display:none">
+      <button class="btn on" data-tcam="open">Tablero abierto</button>
+      <button class="btn" data-tcam="closed">Cerrado</button>
+      <button class="btn" data-tcam="plate">Placa</button>
+      <button class="btn" data-tcam="din">Riel DIN 1</button>
+      <button class="btn" data-tcam="plc">PLC y relés</button>
+      <button class="btn" data-tcam="x1">Borneras X1</button>
+      <button class="btn" data-tcam="door">Mandos</button>
+      <button class="btn" data-tcam="side">Lateral</button>
+      </div>
+    </div>
+    <section id="info"></section>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+'use strict';
+/* ====================== datos de las etapas ====================== */
+const STAGES=[
+ {n:1,name:'Rodillos y ejes',sub:'las 2 cintas',
+  what:'Los rodillos de CT-03 y CT-01. No tienen un lugar propio en la base: viajan dentro de cada cinta. Se arman primero porque las etapas 2 y 7 los necesitan.',
+  where:['CT-03: rodillos de cola (x 18) y cabeza (x 90)','CT-01: cola (x 112) y cabeza (x 20)'],
+  conn:'Cada rodillo lleva rodamientos 608 y un eje de varilla M8. El eje del rodillo de cabeza sobresale unos 4 cm del lado frontal: ahí va el motor.'},
+ {n:2,name:'Cinta CT-03',sub:'cinta de clasificación',
+  what:'El marco de 77 cm, los rodamientos, la banda de 8 cm y el motor. Es la cinta que presentaste en la feria.',
+  where:['Ejes: x 18 a 90 (72 cm entre ejes)','Eje de la cinta en Y = 10','Banda a z = 18 cm','Motor en el lado frontal, cabeza (x 90)'],
+  conn:'Más adelante: recibe las rocas del alimentador AV-01 en su cola (x ≈ 18–25) y las entrega en la cabeza (x 90) a la descarga de la etapa 3.'},
+ {n:3,name:'Descarga, aleta y bandejas',sub:'polea magnética · aleta · 3 bandejas',
+  what:'Todo lo que recibe lo que sale de la cabeza de CT-03: polea magnética, aleta con solenoide, divisoras y las 3 bandejas.',
+  where:['Polea magnética Ø 4,2 en x = 90','Aleta: eje en x = 96,5 · z = 14 · solenoide en el lado trasero','Divisoras: x = 91 y x = 96','Bandejas: B-1 magnéticos (x 84–91) · B-2 ganga (91–96) · B-3 concentrado (96–111)'],
+  conn:'La aleta desvía al concentrado o deja caer la ganga. No toca la cinta: está pegada al lateral trasero de CT-03.'},
+ {n:4,name:'Caja XRT y sensores',sub:'XRT simulada · celda · encoder',
+  what:'La caja que simula el sensor XRT (con el sensor infrarrojo adentro), la celda de carga bajo la banda y el encoder del rodillo de cola.',
+  where:['Caja XRT: x 40 a 48 sobre CT-03','Celda de carga: x 26 a 36, bajo la banda','Encoder: rodillo de cola (x 18)'],
+  conn:'Entre la celda (x 26–36) y la caja XRT (x 40–48) pasa la roca: así el PLC sabe cuándo llegará a la aleta.'},
+ {n:5,name:'Alimentador vibratorio',sub:'AV-01 · sensor inductivo',
+  what:'La caja vibratoria que recibe las rocas de la zaranda y las suelta de a una sobre CT-03. Lleva el sensor inductivo ZS-01 colgado bajo el fondo.',
+  where:['Caja AV-01: x 15 a 25 · y ≈ 15 a 24','Fondo a z ≈ 22–23 (patas de 19,4 cm + resortes)','Sensor inductivo ZS-01: x 17 · y 17,8','Salida: el lado abierto mira hacia CT-03'],
+  conn:'Va justo bajo el frente de la zaranda y un poco más abajo que ella. Es el único punto donde el mineral de la zaranda llega a CT-03.'},
+ {n:6,name:'Zaranda y cajón de finos',sub:'ZR-01 · CF-01 · motovibrador',
+  what:'La zaranda de 2 pisos con mallas de 25 y 10 mm, su motovibrador, las patas con resortes y el cajón de finos.',
+  where:['Zaranda: x 14 a 26 · y 24 a 46','Inclinada 12°: el lado alto (testero) en Y = 46, el frente abierto en Y = 24','Patas: 262 mm atrás y 215 mm adelante, sobre resortes','Cajón de finos: x 13–27 · y 26–45 · h 14 (debajo, sin pegar)'],
+  conn:'Arriba la malla de 25 mm, abajo la de 10 mm. Lo que sale por el frente cae al alimentador AV-01 (mira la animación y el botón “Zaranda y CT-03”). Lo de más de 25 mm sale por el costado derecho, hacia la canaleta de la etapa 8.'},
+ {n:7,name:'Cinta CT-01 y tolva TK-2',sub:'carga · tolva de selección',
+  what:'La cinta inclinada que sube las rocas y la tolva que las deja caer sobre la zaranda.',
+  where:['CT-01: cola x 112 → cabeza x 20 · eje Y = 50 · 26°','Cabeza a ≈ 53 cm de altura (tu medida: 52,5)','TK-2: centrada en x = 20 · y = 46 · boca de entrada a z ≈ 51 · salida de 6 × 6 a z = 39','Patas de TK-2: 4 de 495 mm, a los lados de la zaranda'],
+  conn:'La salida de TK-2 cae sobre el lado alto (testero) del piso superior de la zaranda.',
+  warn:'Revisar en seco antes de pegar TK-2: con estas medidas la cinta CT-01 entra en la tolva por el lado de la cola y cruza su pared. Puede hacer falta una ranura en esa cara de TK-2 (o ajustar su posición) para que la cabeza quede adentro.'},
+ {n:8,name:'Canaleta de rechazo',sub:'CS-01 · recipiente · sensor de atasco',
+  what:'Reemplaza a la chancadora, TK-1 y CT-02, que se descartaron. Las rocas de más de 25 mm que no pasan la malla salen por el costado derecho de la zaranda, bajan por una canaleta corta y caen a un recipiente de rechazo.',
+  where:['Canaleta CS-01: ancho 6 · desde x 26,5 (z ≈ 29) hasta x ≈ 37 (z ≈ 23) · y = 28 · inclinada ≈ 31°','Recipiente de rechazo: x 34–46 · y 22–34 · alto 14, pegado a la base','Sensor de atasco E3F-DS30C4 en el soporte DS-S sobre la canaleta'],
+  conn:'La canaleta recibe el costado del piso superior de la zaranda. No toca la zaranda: déjale unos 5 mm de luz porque la zaranda vibra.',
+  warn:'Al descartar CT-02 se pierde el retorno: lo de más de 25 mm sale de la planta como rechazo. Si quieres, la canaleta puede ser solo una repisa inclinada de MDF.'},
+ {n:9,name:'Botoneras y soportes',sub:'TE-B · TE-M · torre · seta',
+  what:'La botonera principal, la de respaldo manual, la torre de señalización y el paro de emergencia. El sensor de atasco va en la canaleta de rechazo (etapa 8).',
+  where:['Seta HS-ES: borde frontal, esquina izquierda','Tablero TE-01 (40×40×15) y botonera TE-M: junto a la base (aquí a la derecha), unidos por conector','Torre de señalización: en una esquina del tablero'],
+  conn:'El sensor de atasco E3F-DS30C4 va sobre la canaleta de rechazo (etapa 8) y puede ser la 4.ª entrada del PLC.'}
+];
+const LINK_STEPS=[
+ 'TK-2 deja caer las rocas sobre el piso superior (malla de 25 mm), por el lado alto de la zaranda.',
+ 'Las de más de 25 mm no pasan la malla: salen por el costado derecho, bajan por la canaleta CS-01 y caen a un recipiente de rechazo.',
+ 'Las de 10 a 25 mm, las que sí se clasifican, pasan la malla de 25 y se quedan sobre la de 10. Salen por el frente abierto y caen 1 o 2 cm dentro del alimentador AV-01.',
+ 'Lo menor de 10 mm pasa las dos mallas y cae al cajón de finos, debajo de la zaranda.',
+ 'AV-01 las ordena en su canal de 35 mm y las suelta de a una en la cola de CT-03 (x ≈ 18–25). CT-03, más rápida, las separa.'
+];
+
+/* ====================== escena ====================== */
+const cv=document.getElementById('c');
+const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.setClearColor(0x14171a);
+const scene=new THREE.Scene();
+scene.fog=new THREE.Fog(0x14171a,260,520);
+const camera=new THREE.PerspectiveCamera(40,1,1,2000);
+const controls=new THREE.OrbitControls(camera,cv);
+controls.enableDamping=true;controls.dampingFactor=.08;controls.maxPolarAngle=Math.PI*0.495;controls.minDistance=25;controls.maxDistance=420;
+scene.add(new THREE.HemisphereLight(0xdfe8f0,0x30343a,.85));
+const sun=new THREE.DirectionalLight(0xffffff,.8);sun.position.set(80,160,120);scene.add(sun);
+const fill=new THREE.DirectionalLight(0xaec4d8,.25);fill.position.set(-120,60,-80);scene.add(fill);
+
+const W3=(x,y,z)=>new THREE.Vector3(x-60,z,30-y);   // plano (x,y,z cm) → three
+const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.7,metalness:.08},o||{}));
+const G={};for(let n=1;n<=9;n++){G[n]=new THREE.Group();scene.add(G[n]);}
+const GP=new THREE.Group();scene.add(GP);          // canaleta en pausa
+const GB=new THREE.Group();scene.add(GB);          // base (siempre)
+const COL={mdf:0xd8b684,mdfD:0xb9935c,alu:0xaeb4ba,dark:0x2c3036,black:0x15171a,steel:0x8c949b,red:0xd63a2a,belt:0x25282c,blue:0x4c8fd6,yellow:0xe8c13a,gray:0x7f868c,org:0xf08a24,light:0xe9e4d8,green:0x46c28a};
+
+function bx(g,sx,sy,sz,c,x,y,z,o){ // tamaños y centro en cm del plano
+  const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sz,sy),M(c,o));
+  m.position.copy(W3(x,y,z));g.add(m);return m;}
+function cyl(g,r,h,axis,c,x,y,z,o,seg){
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,seg||24),M(c,o));
+  if(axis==='x')m.rotation.z=Math.PI/2;else if(axis==='y')m.rotation.x=Math.PI/2;
+  m.position.copy(W3(x,y,z));g.add(m);return m;}
+function funnel(g,cx,cy,z0,w0,z1,w1,c,op){
+  const geo=new THREE.CylinderGeometry(w1/Math.SQRT2,w0/Math.SQRT2,z1-z0,4,1,true);geo.rotateY(Math.PI/4);
+  const m=new THREE.Mesh(geo,M(c,{side:THREE.DoubleSide,transparent:true,opacity:op||.8,depthWrite:false}));
+  m.position.copy(W3(cx,cy,(z0+z1)/2));g.add(m);return m;}
+function leg(g,x,y,z0,z1,c){return bx(g,1.6,1.6,z1-z0,c||COL.alu,x,y,(z0+z1)/2);}
+function spring(g,x,y,z,h){return cyl(g,.7,h,'z',COL.red,x,y,z,null,10);}
+
+/* ---- base ---- */
+bx(GB,120,60,1.5,0xc9b48c,60,30,-.75);
+(function(){const gr=new THREE.GridHelper(120,12,0x8a7a5a,0xb09e78);gr.position.set(0,.02,0);gr.scale.z=.5;GB.add(gr);})();
+(function(){ // ejes de referencia
+  const mk=(t,x,y)=>{labels.push({t,pos:W3(x,y,0),cls:'',stage:0,always:true});};
+  window.__refs=mk;})();
+const labels=[];
+
+/* ---- cintas ---- */
+function belt(o){
+  const A=W3(...o.a),B=W3(...o.b);const d=B.clone().sub(A);const L=d.length();const ang=Math.atan2(d.y,d.x);
+  const grp=new THREE.Group();grp.position.copy(A.clone().add(B).multiplyScalar(.5));grp.rotation.z=ang;
+  const w=o.w,fh=o.fh||5;
+  const surf=new THREE.Mesh(new THREE.BoxGeometry(L,.5,w),M(COL.belt,{roughness:.9}));surf.position.y=-.25;grp.add(surf);
+  [-1,1].forEach(s=>{const l=new THREE.Mesh(new THREE.BoxGeometry(L+(o.ext||4),fh,.45),M(COL.mdf));l.position.set(0,-.5-fh/2,s*(w/2+.6));grp.add(l);});
+  if(o.ribs){const n=Math.floor(L/6);for(let i=1;i<n;i++){const r=new THREE.Mesh(new THREE.BoxGeometry(.5,.5,w-.4),M(0x4a3b2c));r.position.set(-L/2+i*(L/n),.25,0);grp.add(r);}}
+  G[o.stage].add(grp);
+  // patas verticales
+  const ct=Math.cos(ang);
+  (o.legs||[.08,.92]).forEach(t=>{
+    const p=A.clone().lerp(B,t);const zb=p.y-.5-fh*ct;
+    [-1,1].forEach(s=>{const lg=new THREE.Mesh(new THREE.BoxGeometry(1.6,zb,1.6),M(COL.alu));lg.position.set(p.x,zb/2,p.z+s*(w/2+1.7));G[o.stage].add(lg);});
+  });
+  // rodillos (etapa 1)
+  [[-1],[1]].forEach(([s])=>{const r=new THREE.Mesh(new THREE.CylinderGeometry(o.r||1.65,o.r||1.65,w+1.2,20),M(0xcfd3d6,{metalness:.3}));
+    r.rotation.x=Math.PI/2;r.position.set(s*L/2,-(o.r||1.65)+.15,0);const hold=new THREE.Group();hold.position.copy(grp.position);hold.rotation.z=ang;hold.add(r);G[1].add(hold);
+    const ax=new THREE.Mesh(new THREE.CylinderGeometry(.4,.4,w+6.5,10),M(0x7b8288));ax.rotation.x=Math.PI/2;ax.position.set(s*L/2,-(o.r||1.65)+.15,0);hold.add(ax);});
+  return {A,B,ang};
+}
+const CT03=belt({a:[18,10,18],b:[90,10,18],w:8,stage:2,ext:5});
+const CT01=belt({a:[20,50,52.5],b:[112,50,7.4],w:8,stage:7,ribs:true,legs:[.04,.3,.6,.96]});
+// motor de CT-03 (frente, cabeza)
+cyl(G[2],1.25,6,'y',COL.dark,90,2.5,16.9);cyl(G[2],1.7,2.2,'y',COL.gray,90,5.7,16.9);
+
+/* ---- etapa 3: descarga ---- */
+(function(){const g=G[3];
+  // polea magnética en la cabeza
+  const pm=cyl(g,2.1,5,'y',0xdfd2d3,90,10,16.3);
+  for(let i=0;i<12;i++){const a=i/12*Math.PI*2;const m=bx(g,1,1.2,1,COL.red,90+Math.cos(a)*2.2,10,16.3+Math.sin(a)*2.2);}
+  // bandejas B1,B2,B3 (abiertas)
+  const tray=(x0,x1,name,c)=>{const w=x1-x0,cx=(x0+x1)/2;
+    bx(g,w,10,.4,c,cx,10,.2);bx(g,w,.3,5,c,cx,5,2.5,{transparent:true,opacity:.7});bx(g,w,.3,5,c,cx,15,2.5,{transparent:true,opacity:.7});
+    bx(g,.3,10,5,c,x0,10,2.5,{transparent:true,opacity:.7});bx(g,.3,10,5,c,x1,10,2.5,{transparent:true,opacity:.7});};
+  tray(84,91,'B-1',COL.blue);tray(91,96,'B-2',0x8a7e72);tray(96,111,'B-3',COL.org);
+  bx(g,.3,10,12,COL.mdfD,91,10,6);bx(g,.3,10,12,COL.mdfD,96,10,6);
+  // aleta + solenoide
+  const al=bx(g,.3,4.5,2.4,COL.light,96.5,11.5,14);al.rotation.z=.3;
+  cyl(g,.4,9,'y',COL.alu,96.5,13.5,14);
+  bx(g,2.2,3.2,2.4,COL.dark,96.5,17.5,14);bx(g,1,1.3,5,COL.alu,96.5,15,14);
+  [96.5].forEach(x=>{bx(g,.5,.5,14,COL.alu,x,16.2,7);});
+  labels.push({t:'AL-01 aleta',pos:W3(96.5,16,17),stage:3});
+  labels.push({t:'B-1',pos:W3(87.5,10,6.2),stage:3,cls:'',small:1});
+  labels.push({t:'B-2',pos:W3(93.5,10,6.2),stage:3,small:1});
+  labels.push({t:'B-3',pos:W3(103.5,10,6.2),stage:3,small:1});
+})();
+/* ---- etapa 4: XRT, celda, encoder ---- */
+(function(){const g=G[4];
+  bx(g,8,11,15,0x6f767d,44,10,26.8);bx(g,8.4,.6,.6,COL.yellow,44,10,19.6);
+  labels.push({t:'AE-02 caja XRT',pos:W3(44,10,35),stage:4});
+  bx(g,10,4.5,1,COL.blue,31,10,16.8);labels.push({t:'WT-01 celda',pos:W3(31,6,15),stage:4,small:1});
+  cyl(g,1.4,1.4,'y',COL.red,18,3.3,16.4);cyl(g,.3,3,'y',COL.alu,18,5.5,16.4);
+  labels.push({t:'ZT-01 encoder',pos:W3(18,2,19),stage:4,small:1});
+})();
+/* ---- etapa 5: alimentador AV-01 ---- */
+const AV={x0:15,x1:25,y0:15,y1:24,z:22.2};
+(function(){const g=G[5];const cx=20,cy=19.5;
+  bx(g,10,9,.5,COL.mdf,cx,cy,AV.z);
+  bx(g,.4,9,2.2,COL.mdf,AV.x0,cy,AV.z+1.3);bx(g,.4,9,2.2,COL.mdf,AV.x1,cy,AV.z+1.3);
+  bx(g,10,.4,1.6,COL.mdf,cx,AV.y1,AV.z+1.0);              // trasera baja (la zaranda queda encima)
+  bx(g,.4,5.5,2,COL.mdfD,cx-1.8,cy+1,AV.z+1.2);           // guía recta
+  const gd=bx(g,.4,4.5,2,COL.mdfD,cx-.3,cy-3.4,AV.z+1.2);gd.rotation.y=.6;
+  [[16.5,16.8],[23.5,16.8],[16.5,22.6],[23.5,22.6]].forEach(([x,y])=>{leg(g,x,y,0,19.4);spring(g,x,y,20.6,2.4);});
+  cyl(g,.55,4.6,'x',COL.dark,cx,cy+.8,20.1);                // motovibrador
+  cyl(g,.6,2.4,'z',COL.yellow,17,17.8,20.4);               // inductivo ZS-01
+  labels.push({t:'AV-01 alimentador',pos:W3(20,15,26),stage:5});
+  labels.push({t:'ZS-01 inductivo',pos:W3(14,17.8,19),stage:5,small:1});
+})();
+/* ---- etapa 6: zaranda + cajón de finos ---- */
+const ZR={x0:14,x1:26,y0:24,y1:46,zf:24.3,t:Math.tan(12*Math.PI/180)};
+const zl=y=>ZR.zf+(y-ZR.y0)*ZR.t, zu=y=>zl(y)+6;
+(function(){const g=G[6];
+  const cx=20,cy=35;const grp=new THREE.Group();grp.position.copy(W3(cx,cy,zl(cy)));grp.rotation.x=12*Math.PI/180;g.add(grp);
+  const mkTex=(cells,col)=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.clearRect(0,0,64,64);x.strokeStyle=col;x.lineWidth=cells>8?5:8;x.strokeRect(0,0,64,64);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;};
+  const mk=(y,cx2,cy2,col)=>{const t=mkTex(cx2,col);t.repeat.set(cx2,cy2);const m=new THREE.Mesh(new THREE.PlaneGeometry(12,22),new THREE.MeshStandardMaterial({map:t,transparent:true,alphaTest:.3,side:THREE.DoubleSide,metalness:.4,roughness:.5}));
+    m.rotation.x=-Math.PI/2;m.position.y=y;grp.add(m);};
+  mk(0,12,22,'#cfd6dc');mk(5.8,4.8,8.8,'#e0a84a');
+  [-1,1].forEach(s=>{const l=new THREE.Mesh(new THREE.BoxGeometry(.5,7.2,24.4),M(COL.mdf));l.position.set(s*6.2,2.9,0);grp.add(l);});
+  const ts=new THREE.Mesh(new THREE.BoxGeometry(12.4,7.2,.5),M(COL.mdfD));ts.position.set(0,2.9,-12);grp.add(ts);
+  const mv=new THREE.Mesh(new THREE.CylinderGeometry(1.4,1.4,4,16),M(COL.dark));mv.rotation.z=Math.PI/2;mv.position.set(0,-2.6,-5);grp.add(mv);
+  const mc=new THREE.Mesh(new THREE.BoxGeometry(5,.8,.8),M(COL.red));mc.position.set(0,-2.6,-8);grp.add(mc);
+  // patas con resortes (apoyan en la base)
+  [[ZR.x0+1.2,ZR.y0+3],[ZR.x1-1.2,ZR.y0+3],[ZR.x0+1.2,ZR.y1-3],[ZR.x1-1.2,ZR.y1-3]].forEach(([x,y])=>{const top=zl(y)-3.4;leg(g,x,y,0,top-2.6);spring(g,x,y,top-1.3,2.6);});
+  // cajón de finos
+  const cf=(sx,sy,sz,x,y,z)=>bx(g,sx,sy,sz,0xcfd6dc,x,y,z,{transparent:true,opacity:.35,depthWrite:false});
+  cf(14,19,.3,20,35.5,.2);cf(14,.3,14,20,26,7);cf(14,.3,14,20,45,7);cf(.3,19,14,13,35.5,7);cf(.3,19,14,27,35.5,7);
+  labels.push({t:'ZR-01 zaranda',pos:W3(20,35,zu(35)+3),stage:6});
+  labels.push({t:'CF-01 cajón de finos',pos:W3(27,36,14),stage:6,small:1});
+})();
+/* ---- etapa 7: TK-2 ---- */
+(function(){const g=G[7];
+  funnel(g,20,46,39,6,51,17,COL.light,.85);
+  [[11.5,37.5],[28.5,37.5],[11.5,54.5],[28.5,54.5]].forEach(([x,y])=>leg(g,x,y,0,49.5));
+  bx(g,17.6,17.6,.6,COL.mdfD,20,46,50.8,{transparent:true,opacity:.0});
+  labels.push({t:'TK-2 tolva',pos:W3(20,46,54),stage:7});
+  labels.push({t:'CT-01 cinta de carga',pos:W3(66,50,40),stage:7});
+})();
+/* ---- etapa 8: canaleta de rechazo + recipiente ---- */
+(function(){const g=G[8];
+  const x0=26.5,z0=29,x1=37.3,z1=22.8,y=28,L=Math.hypot(x1-x0,z1-z0),ang=Math.atan2(z1-z0,x1-x0);
+  const p=W3((x0+x1)/2,y,(z0+z1)/2);
+  const ramp=new THREE.Group();ramp.position.copy(p);ramp.rotation.z=ang;g.add(ramp);
+  const f=new THREE.Mesh(new THREE.BoxGeometry(L,.4,6),M(COL.org));ramp.add(f);
+  [-1,1].forEach(s2=>{const w=new THREE.Mesh(new THREE.BoxGeometry(L,2,.4),M(COL.org));w.position.set(0,1,s2*3);ramp.add(w);});
+  // recipiente de rechazo
+  const c=0xc8cdd2,o={transparent:true,opacity:.55,depthWrite:false};
+  bx(g,12,12,.4,c,40,28,.2,o);bx(g,12,.4,14,c,40,22,7,o);bx(g,12,.4,14,c,40,34,7,o);bx(g,.4,12,14,c,34,28,7,o);bx(g,.4,12,14,c,46,28,7,o);
+  // soporte DS-S y sensor de atasco sobre la canaleta
+  bx(g,.6,.6,6,COL.alu,32,25,26.5);bx(g,.6,6,.6,COL.alu,32,28,29.6);
+  cyl(g,.9,3,'y',COL.blue,32,25.2,31.2);
+  labels.push({t:'CS-01 canaleta',pos:W3(31,28,32),stage:8});
+  labels.push({t:'recipiente de rechazo',pos:W3(40,28,15.5),stage:8});
+  labels.push({t:'DS-01 sensor de atasco',pos:W3(32,25,35),stage:8,small:1});
+})();
+/* ---- etapa 9: seta, tablero, torre ---- */
+(function(){const g=G[9];
+  cyl(g,2.3,.8,'z',COL.black,4,4,.4);cyl(g,1.6,2.4,'z',COL.red,4,4,2);
+  labels.push({t:'HS-ES seta',pos:W3(4,4,5),stage:9});
+  bx(g,15,36,36,0x5d676f,138,30,18);bx(g,.4,32,32,0x8a949b,130.4,30,18);
+  bx(g,2,10,12,0xd6d9dc,138,52,6);
+  cyl(g,1.2,9,'z',0x3a4046,138,12,40.5);cyl(g,1.3,2.2,'z',COL.green,138,12,45.6,{emissive:COL.green,emissiveIntensity:.7});cyl(g,1.3,2.2,'z',COL.yellow,138,12,43.4,{emissive:COL.yellow,emissiveIntensity:.5});cyl(g,1.3,2.2,'z',COL.red,138,12,41.2,{emissive:COL.red,emissiveIntensity:.4});
+  labels.push({t:'TE-01 tablero (fuera de la base)',pos:W3(138,30,38),stage:9});
+  labels.push({t:'TE-M',pos:W3(138,52,13),stage:9,small:1});
+  labels.push({t:'torre',pos:W3(138,12,49),stage:9,small:1});
+})();
+
+/* referencias de ejes */
+(function(){[[0,0,'(0,0)'],[120,0,'x 120'],[0,60,'y 60']].forEach(([x,y,t])=>labels.push({t,pos:W3(x,y,0),stage:0,small:1,ref:1}));})();
+
+/* ====================== etiquetas ====================== */
+const labDiv=document.getElementById('labels');
+labels.forEach(l=>{const d=document.createElement('div');d.className='lb '+(l.cls||'');d.textContent=l.t;if(l.small)d.style.fontWeight=500;l.el=d;labDiv.appendChild(d);});
+const numLabels=[];
+(function(){const pts=[W3(20,46,zu(46)+7),W3(27,28,zu(26)+3),W3(20,24.3,zl(24.5)-2),W3(20,41,6),W3(20,15.2,25.6)];
+  pts.forEach((p,i)=>{const d=document.createElement('div');d.className='lb num';d.textContent=i+1;d.style.display='none';labDiv.appendChild(d);numLabels.push({el:d,pos:p});});})();
+
+/* ====================== estado de etapas ====================== */
+const state={n:9,sel:9,ghost:true,labels:true,pause:true,flow:false,link:false,mode:'planta'};
+const ghostMat=new THREE.MeshBasicMaterial({color:0x78a0b8,transparent:true,opacity:.13,depthWrite:false});
+for(let n=1;n<=9;n++)G[n].traverse(o=>{if(o.isMesh){o.userData.m0=o.material;}});
+function applyStages(){
+  GB.visible=GP.visible=state.mode!=='tablero';
+  if(state.mode==='tablero'){for(let n=1;n<=9;n++)G[n].visible=false;return;}
+  for(let n=1;n<=9;n++){
+    const on=n<=state.n;const g=G[n];
+    g.visible=on||state.ghost;
+    g.traverse(o=>{if(o.isMesh){o.material=on?o.userData.m0:ghostMat;
+      if(on&&o.userData.m0.emissive){o.userData.m0.emissive.setHex(n===state.sel&&state.n>=n&&state.hl?0x3d2208:0x000000);}}});
+  }
+    document.getElementById('nv').textContent=state.n;
+  document.getElementById('slider').value=state.n;
+  [...document.querySelectorAll('#stages li')].forEach(li=>{const n=+li.dataset.n;li.classList.toggle('done',n<=state.n);li.classList.toggle('cur',n===state.n);li.classList.toggle('sel',n===state.sel&&!state.link);});
+}
+state.hl=false;
+const ul=document.getElementById('stages');
+STAGES.forEach(s=>{const li=document.createElement('li');li.dataset.n=s.n;li.innerHTML='<span class="n">'+s.n+'</span><span class="t">'+s.name+'<small>'+s.sub+'</small></span>';
+  li.onclick=()=>{state.link=false;state.hl=true;state.sel=s.n;state.n=s.n;showInfo();applyStages();};ul.appendChild(li);});
+document.getElementById('slider').oninput=e=>{state.n=+e.target.value;if(state.sel>state.n&&state.n>0)state.sel=state.n;applyStages();};
+document.getElementById('ghost').onchange=e=>{state.ghost=e.target.checked;applyStages();};
+document.getElementById('flow').onchange=e=>{state.flow=e.target.checked;if(!state.flow)clearParticles();};
+document.getElementById('lbl').onchange=e=>{state.labels=e.target.checked;};
+document.getElementById('linkBtn').onclick=()=>{state.link=true;showInfo();goCam('zar');applyStages();
+  if(state.n<7){state.n=9;}document.getElementById('flow').checked=true;state.flow=true;applyStages();};
+
+function esc(s){return s;}
+function showInfo(){
+  const el=document.getElementById('info');
+  if(state.mode==='tablero'){showTInfo();return;}
+  if(state.link){
+    el.innerHTML='<span class="tag">Zaranda → CT-03</span><h2>Cómo se conectan</h2>'+
+    '<p>No están unidas por ninguna pieza. El mineral baja <b>por gravedad</b> y pasa por el alimentador AV-01. Zaranda y AV-01 apoyan en resortes y no deben tocarse (deja unos 5 mm de luz).</p>'+
+    '<ol>'+LINK_STEPS.map(t=>'<li>'+t+'</li>').join('')+'</ol>'+
+    '<div class="key"><b>Lo que decide que funcione:</b> el frente de la zaranda (Y = 24) queda justo sobre la parte de atrás de AV-01 (X 15–25), y el fondo del alimentador (z ≈ 22–23) queda 1 o 2 cm más abajo que el piso inferior de la zaranda (z ≈ 24). Si el alimentador queda más alto o desplazado, las rocas caen afuera.</div>'+
+    '<h3>Para probarlo en seco</h3><ul><li>Pon la zaranda inclinada a 12° y deja caer una roca de 15–25 mm por el frente: debe caer dentro del alimentador.</li><li>Después enciende el alimentador: la roca debe llegar al borde y caer sobre la banda de CT-03, no a un lado.</li></ul>'+
+    '<p style="color:#9aa2a8;font-size:12px">Los números del 1 al 5 de la maqueta marcan esos pasos.</p>';
+    numLabels.forEach(n=>n.el.style.display='grid');return;}
+  numLabels.forEach(n=>n.el.style.display='none');
+  const s=STAGES[state.sel-1];
+  el.innerHTML='<span class="tag">Etapa '+s.n+'</span><h2>'+s.name+'</h2><p>'+s.what+'</p>'+
+   '<h3>Dónde va (cm, origen: esquina frontal izquierda)</h3><ul>'+s.where.map(t=>'<li>'+t+'</li>').join('')+'</ul>'+
+   '<h3>Con qué se conecta</h3><p>'+s.conn+'</p>'+(s.warn?'<div class="warn">'+s.warn+'</div>':'')+
+   (s.n===9?'<button class="btn" id="goTab" style="width:100%;margin-top:10px">Ver el tablero por dentro en 3D →</button>':'');
+  const gb=document.getElementById('goTab');if(gb)gb.onclick=()=>setMode('tablero');
+}
+
+/* ====================== cámara ====================== */
+const CAMS={
+ iso:{p:[120,100,140],t:[10,14,0]},
+ top:{p:[0,205,.1],t:[0,0,0]},
+ front:{p:[0,34,170],t:[0,22,0]},
+ left:{p:[-175,48,10],t:[-30,22,0]},
+ zar:{p:[-108,62,38],t:[-44,20,12]},
+ ct01:{p:[70,80,62],t:[-22,34,-18]}
+};
+let tw=null;
+function goCam(k){const c=CAMS[k];tw={t0:performance.now(),d:900,p0:camera.position.clone(),t0v:controls.target.clone(),p1:new THREE.Vector3(...c.p),t1:new THREE.Vector3(...c.t)};
+  document.querySelectorAll('#camP .btn').forEach(b=>b.classList.toggle('on',b.dataset.cam===k));}
+document.querySelectorAll('#camP .btn').forEach(b=>b.onclick=()=>{if(state.link&&b.dataset.cam!=='zar'){state.link=false;showInfo();applyStages();}goCam(b.dataset.cam);});
+camera.position.set(...CAMS.iso.p);controls.target.set(...CAMS.iso.t);
+
+/* ====================== flujo de mineral ====================== */
+const geoms={big:new THREE.SphereGeometry(.75,12,10),mid:new THREE.SphereGeometry(.48,10,8),fine:new THREE.SphereGeometry(.22,6,5)};
+const pmat={big:M(0xe0782a),mid:M(0xf2c14e),fine:M(0xc5cbd0)};
+const ct1z=x=>52.5-(x-20)*(45.1/92);
+function route(k){
+  const r=(a,b)=>a+Math.random()*(b-a);
+  const common=[[112,50,8.6,0],[20,50,53.6,22],[20.5,47,44,45],[20,46,39.6,40],[20+r(-3,3),46,zu(46)+.8,40]];
+  if(k==='big')return common.concat([[20+r(-2,2),33,zu(33)+.8,11],[24.5,29,zu(29)+.8,10],[27.5,28,29.8,15],[36,28,23.6,18],[40,28,10,35],[40,28,3,25]]);
+  if(k==='mid'){const x=20+r(-3,3);return common.slice(0,4).concat([[x,45,zu(45)+.8,40],[x,40,zu(40)+.8,12],[x,39,zl(39)+.8,40],[x,24.6,zl(24.6)+.8,11],[x,23.2,AV.z+.9,30],[x,15.8,AV.z+.9,9],[x,13.4,18.9,35],[x+4,10,18.9,35],[89,10,18.9,40],[100,10,6,45],[100,10,1.2,40]]);}
+  const x=20+r(-4,4);return common.slice(0,4).concat([[x,44.5,zu(44.5)+.5,40],[x,44,zl(44)+.5,35],[x,42+r(-3,2),1.2,45]]);
+}
+const parts=[];let spawnT=0;
+function clearParticles(){parts.forEach(p=>scene.remove(p.m));parts.length=0;}
+function spawn(){const u=Math.random();const k=u<.14?'big':(u<.5?'mid':'fine');
+  const pts=route(k);const m=new THREE.Mesh(geoms[k],pmat[k]);scene.add(m);
+  parts.push({m,pts,i:1,pos:W3(pts[0][0],pts[0][1],pts[0][2])});m.position.copy(parts[parts.length-1].pos);}
+function stepParticles(dt){
+  if(!state.flow)return;spawnT-=dt;if(spawnT<=0&&parts.length<70){spawn();spawnT=.32;}
+  for(let j=parts.length-1;j>=0;j--){const p=parts[j];const tgt=p.pts[p.i];const T=W3(tgt[0],tgt[1],tgt[2]);const d=T.clone().sub(p.pos);const L=d.length();const sp=tgt[3]*dt;
+    if(L<=sp){p.pos.copy(T);p.i++;if(p.i>=p.pts.length){scene.remove(p.m);parts.splice(j,1);continue;}}else p.pos.add(d.multiplyScalar(sp/L));
+    p.m.position.copy(p.pos);}
+}
+
+/* ====================== TABLERO ELÉCTRICO 3D ====================== */
+const TB=new THREE.Group();TB.visible=false;scene.add(TB);
+const TP={},tlabels=[],wallMats=[];
+const PX=x=>x-18,PY=y=>2+y,PZ=1.3;            // cm de la placa (esquina inf. izq.) → escena
+const ctex=(w,h,fn)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t;};
+const tplane=(g,w,h,tex,x,y,z,o)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial(Object.assign({map:tex,transparent:true},o||{})));m.position.set(x,y,z);g.add(m);return m;};
+const txtTex=(txt,w,h,o)=>{o=o||{};return ctex(w,h,(x,W,H)=>{if(o.bg){x.fillStyle=o.bg;x.fillRect(0,0,W,H);}x.fillStyle=o.fg||'#fff';x.font='bold '+Math.round(H*(o.k||.55))+'px system-ui,Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(txt,W/2,H/2+1);});};
+const pbox=(g,x0,y0,w,h,d,c,o,zo)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c,o));m.position.set(PX(x0+w/2),PY(y0+h/2),PZ+(zo||0)+d/2);g.add(m);return m;};
+const pcz=(g,r,len,c,x,y,z,o,seg)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,seg||14),M(c,o));m.rotation.x=Math.PI/2;m.position.set(PX(x),PY(y),z);g.add(m);return m;};
+const newPart=id=>{const g=new THREE.Group();TB.add(g);TP[id]=g;return g;};
+const SCR=0xb9bec3;
+const screw=(g,x,y,z)=>pcz(g,.22,.25,SCR,x,y,z,{metalness:.6},8);
+
+/* ---- pared y piso ---- */
+(function(){
+  const wall=new THREE.Mesh(new THREE.BoxGeometry(150,95,1),M(0x2a2f34,{roughness:.95}));wall.position.set(0,34,-.8);TB.add(wall);
+  const fl=new THREE.Mesh(new THREE.BoxGeometry(150,1,70),M(0x23272b,{roughness:.95}));fl.position.set(0,-.5,30);TB.add(fl);
+})();
+
+/* ---- caja y placa ---- */
+(function(){const g=newPart('caja');
+  const wm=(sx,sy,sz,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),M(0xb7bec4,{transparent:true,opacity:.22,depthWrite:false}));m.position.set(x,y,z);g.add(m);wallMats.push(m.material);};
+  const bk=new THREE.Mesh(new THREE.BoxGeometry(40,40,.3),M(0x9aa2a8));bk.position.set(0,20,.15);g.add(bk);
+  wm(.4,40,15,-19.8,20,7.5);wm(.4,40,15,19.8,20,7.5);wm(40,.4,15,0,.2,7.5);wm(40,.4,15,0,39.8,7.5);
+  const pl=new THREE.Mesh(new THREE.BoxGeometry(36,36,.3),M(0xe0a53a,{metalness:.25,roughness:.55}));pl.position.set(0,20,1.15);g.add(pl);
+  [[-16,6],[16,6],[-16,34],[16,34]].forEach(([x,y])=>{const s=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,.7,10),M(0xc9ced2,{metalness:.5}));s.rotation.x=Math.PI/2;s.position.set(x,y,.65);g.add(s);});
+  [-14,8,11.5,15].forEach(x=>{const c=new THREE.Mesh(new THREE.CylinderGeometry(.85,.85,1.8,12),M(0x2b2f33));c.position.set(x,-.4,6);g.add(c);});
+  tlabels.push({t:'prensaestopa 220 V',pos:new THREE.Vector3(-14,-2.4,6),small:1});
+  tlabels.push({t:'3 prensaestopas · cables al campo',pos:new THREE.Vector3(11.5,-2.4,6),small:1});
+  tlabels.push({t:'TE-01 · caja 40 × 40 × 15 cm',pos:new THREE.Vector3(0,42,7),part:'caja'});
+  tlabels.push({t:'placa de montaje 36 × 36 cm',pos:new THREE.Vector3(-8,38.6,1.5),small:1,dim:1});
+  tlabels.push({t:'40 cm',pos:new THREE.Vector3(24,20,7),small:1,dim:1});
+  tlabels.push({t:'15 cm de fondo',pos:new THREE.Vector3(0,-5,15),small:1,dim:1});
+})();
+
+/* ---- canaletas y rieles ---- */
+(function(){const g=newPart('canaletas');
+  const slotTex=ctex(512,48,(x,W,H)=>{x.fillStyle='#c4cacf';x.fillRect(0,0,W,H);x.fillStyle='#8f979d';for(let i=0;i<W;i+=16){x.fillRect(i,6,6,H-12);}});
+  const duct=(x0,x1,y,h)=>{const w=x1-x0;const m=pbox(g,x0,y,w,h,2.6,0xc4cacf);const tx=slotTex.clone();tx.needsUpdate=true;tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.repeat.set(w/32,1);
+    tplane(g,w,h,tx,PX(x0+w/2),PY(y+h/2),PZ+2.62,{transparent:false});};
+  duct(1.8,34.2,31.2,1.1);duct(1.8,34.2,23.4,1.1);duct(1.8,34.2,12.4,1.1);
+  const rail=(x0,x1,yc)=>{pbox(g,x0,yc-1.75,x1-x0,3.5,.12,0xcfd3d6,{metalness:.6,roughness:.35});pbox(g,x0,yc-.25,x1-x0,.5,.14,0x6b737a);};
+  rail(1.6,28.2,28);rail(16.3,31.2,3.3);rail(16.3,31.2,8.7);
+  tlabels.push({t:'canaleta 25 × 25',pos:new THREE.Vector3(PX(30),PY(31.8),PZ+3),small:1});
+  tlabels.push({t:'riel DIN 1',pos:new THREE.Vector3(PX(27.4),PY(28),PZ+.3),small:1});
+})();
+
+/* ---- entrada 220 V: X0 y Q1 ---- */
+(function(){const g=newPart('entrada');
+  [[0x8b5a2b,'L'],[0x3d7dd8,'N'],[0x9ac93a,'PE']].forEach(([c,t],i)=>{pbox(g,2.4+i*.9,25.2,.8,5.6,4.2,c);screw(g,2.4+i*.9+.4,29.3,PZ+4.3);screw(g,2.4+i*.9+.4,26.7,PZ+4.3);});
+  tplane(g,2.6,.6,txtTex('L   N   PE',200,46,{fg:'#fff',bg:'rgba(0,0,0,.55)'}),PX(3.7),PY(30.1),PZ+4.25);
+  pbox(g,5.3,25.2,3.0,5.6,6.0,0xeceae4);
+  pbox(g,5.7,26.6,.9,2.6,6.7,0x222629);pbox(g,6.9,26.6,.9,2.6,6.7,0x222629);
+  pbox(g,5.3,30.2,3.0,.6,6.2,0x9aa0a5);pbox(g,5.3,25.2,3.0,.6,6.2,0x9aa0a5);
+  tplane(g,2.4,.6,txtTex('Q1 · 2P 6 A',220,50,{fg:'#222',bg:'rgba(255,255,255,.0)'}),PX(6.8),PY(25.9),PZ+6.02);
+  tlabels.push({t:'X0 entrada 220 V',pos:new THREE.Vector3(PX(3.7),PY(33.5),PZ+4),part:'entrada'});
+  tlabels.push({t:'Q1 térmico 2P 6 A',pos:new THREE.Vector3(PX(7.5),PY(35),PZ+6),small:1});
+})();
+
+/* ---- fusibles y barras ---- */
+(function(){const g=newPart('fusibles');
+  [8.6,10.9,13.2].forEach((x,i)=>{pbox(g,x,25.2,2.0,5.6,4.8,0xd8d3c2);pcz(g,.55,3.2,0xe8dfae,x+1,28.0,PZ+5.0,{transparent:true,opacity:.85},10).rotation.set(0,0,0);
+    pbox(g,x+.2,30.4,1.6,.4,5.0,0x9aa0a5);screw(g,x+1,26.0,PZ+4.9);
+    tplane(g,1.8,.55,txtTex(['F1 2A','F2 6A','F3 2A'][i],160,50,{fg:'#222'}),PX(x+1),PY(25.5),PZ+4.82);});
+  [[15.5,2.4,0xd63a2a,'+24 C'],[18.2,2.4,0xd63a2a,'+24 F'],[20.9,2.4,0xd63a2a,'+24 S'],[23.6,3.0,0x3d7dd8,'0 V']].forEach(([x,w,c,t])=>{
+    pbox(g,x,25.2,w,5.6,3.4,c);for(let k=0;k<Math.floor(w/.6);k++){screw(g,x+.35+k*.6,29.6,PZ+3.5);screw(g,x+.35+k*.6,26.4,PZ+3.5);}
+    tplane(g,w-.2,.6,txtTex(t,200,56,{fg:'#fff',bg:'rgba(0,0,0,.45)'}),PX(x+w/2),PY(28),PZ+3.45);});
+  tlabels.push({t:'F1 · F2 · F3',pos:new THREE.Vector3(PX(11.9),PY(34.6),PZ+5),part:'fusibles'});
+  tlabels.push({t:'barras +24 V y 0 V',pos:new THREE.Vector3(PX(20.5),PY(34.6),PZ+3.5),small:1});
+})();
+
+/* ---- PLC ---- */
+(function(){const g=newPart('plc');const x0=2.2,y0=14,w=14.8,h=9,d=6;
+  pbox(g,x0,y0,w,h,d,0x2d3238);
+  const face=ctex(740,450,(x,W,H)=>{x.fillStyle='#2d3238';x.fillRect(0,0,W,H);x.fillStyle='#f08a24';x.fillRect(0,150,W,10);
+    x.fillStyle='#e9e4d8';x.font='bold 40px system-ui,Arial';x.textAlign='center';x.fillText('TRILOGIC',W/2,210);x.font='bold 30px system-ui,Arial';x.fillText('T100MD-2424+',W/2,250);
+    x.fillStyle='#10161b';x.fillRect(250,270,240,70);x.fillStyle='#46c28a';x.font='24px monospace';x.fillText('RUN   DM100=1',W/2,315);
+    for(let i=0;i<16;i++){x.fillStyle=i%3===0?'#46c28a':'#4b5258';x.beginPath();x.arc(60+i*40,110,8,0,7);x.fill();}
+    for(let i=0;i<8;i++){x.fillStyle=i%4===0?'#f08a24':'#4b5258';x.beginPath();x.arc(60+i*40,375,8,0,7);x.fill();}
+    x.fillStyle='#9aa2a8';x.font='18px system-ui,Arial';x.textAlign='left';x.fillText('I1…I16',20,60);x.fillText('O1…O8',20,420);x.textAlign='right';x.fillText('RS-485',W-20,420);});
+  tplane(g,w-3.2,h-3.6,face,PX(x0+w/2),PY(y0+h/2),PZ+d+.02);
+  // regletas de terminales arriba y abajo
+  [y0+h-1.3,y0].forEach(yy=>{pbox(g,x0+.4,yy,w-.8,1.3,d+.35,0x3b8a4a);for(let i=0;i<14;i++)screw(g,x0+1.0+i*1.0,yy+.65,PZ+d+.5);});
+  tlabels.push({t:'A1 · PLC T100MD-2424+',pos:new THREE.Vector3(PX(9.6),PY(24.3),PZ+6.5),part:'plc'});
+  tlabels.push({t:'entradas',pos:new THREE.Vector3(PX(5),PY(22.9),PZ+6.5),small:1});
+  tlabels.push({t:'salidas',pos:new THREE.Vector3(PX(5),PY(14.2),PZ+6.5),small:1});
+})();
+
+/* ---- módulos de relé ---- */
+function relayMod(id,x0,y0,w,h,n,title){const g=newPart(id);
+  pbox(g,x0,y0,w,h,.25,0x1f5fa8,null,.7);
+  [[.4,.4],[w-.4,.4],[.4,h-.4],[w-.4,h-.4]].forEach(([x,y])=>pcz(g,.18,.7,0xb9bec3,x0+x,y0+y,PZ+.35,null,8));
+  const cw=(w-.8)/n;for(let i=0;i<n;i++){pbox(g,x0+.4+i*cw+.05,y0+1.4,cw-.1,h-2.0,1.9,0x2a6dc2,null,.95);pbox(g,x0+.4+i*cw+.15,y0+1.5,cw-.3,.18,1.95,0xe9e4d8,null,.95);
+    pbox(g,x0+.4+i*cw+.05,y0+.25,cw-.1,1.0,1.3,0x2f9a48,null,.95);screw(g,x0+.4+i*cw+cw/2,y0+.75,PZ+2.3);
+    pcz(g,.12,.12,i%2?0x46c28a:0xf08a24,x0+.4+i*cw+cw/2,y0+h-.35,PZ+1.3,{emissive:i%2?0x46c28a:0xf08a24,emissiveIntensity:.8},8);}
+  tlabels.push({t:title,pos:new THREE.Vector3(PX(x0+w/2),PY(y0+h)+.9,PZ+3),part:id});return g;}
+relayMod('a2',17.8,18.2,7.8,4.8,8,'A2 · 8 relés (K1–K8)');
+relayMod('a3',17.8,14,7.8,3.6,4,'A3 · 4 relés (torre)');
+
+/* ---- ESP32 + MAX3485 ---- */
+(function(){const g=newPart('esp');
+  pbox(g,26.4,20.2,3.6,2.8,.18,0x15181b,null,.7);pbox(g,27.0,21.2,1.9,1.6,.35,0xb9bec3,{metalness:.7,roughness:.3},.88);
+  pbox(g,26.7,20.0,.9,.5,.5,0xb9bec3,{metalness:.7},.8);   // USB
+  for(let i=0;i<8;i++){screw(g,26.55+i*.43,20.55,PZ+.95);}
+  pbox(g,30.6,20.2,3.6,2.8,.18,0x1f6b3f,null,.7);
+  pbox(g,31.0,21.7,1.1,.6,.3,0x0e0e0e,null,.88);pbox(g,32.7,20.4,.9,.7,.8,0x3d7dd8,null,.88);pbox(g,33.4,20.4,.7,.7,.8,0x3d7dd8,null,.88);
+  tplane(g,1.6,.4,txtTex('MAX3485',200,50,{fg:'#ddd'}),PX(31.55),PY(21.2),PZ+1.0);
+  tlabels.push({t:'U3 ESP32',pos:new THREE.Vector3(PX(28.2),PY(23.4)+.8,PZ+2),part:'esp'});
+  tlabels.push({t:'U4 MAX3485',pos:new THREE.Vector3(PX(32.4),PY(23.4)+.8,PZ+2),small:1});
+})();
+
+/* ---- convertidores LM2596 ---- */
+(function(){const g=newPart('lm');
+  [[26.4,'12 V','A'],[28.9,'6 V','B'],[31.4,'5 V','C']].forEach(([x,v,l])=>{
+    pbox(g,x,17,2.4,2.4,.15,0x2a5fb0,null,.7);pcz(g,.7,.7,0x8a5a2a,x+1.2,18.3,PZ+1.15,null,14);pcz(g,.45,1.2,0xc9ced2,x+.7,17.7,PZ+1.4,{metalness:.5},12);
+    pbox(g,x+.15,19.0,.9,.35,.9,0x3d7dd8,null,.7);pbox(g,x+1.35,19.0,.9,.35,.9,0x3d7dd8,null,.7);pbox(g,x+.15,17.0,.9,.3,.9,0x3d7dd8,null,.7);pbox(g,x+1.35,17.0,.9,.3,.9,0x3d7dd8,null,.7);
+    tplane(g,1.8,.5,txtTex('LM '+l+' '+v,240,60,{fg:'#fff',bg:'rgba(0,0,0,.6)'}),PX(x+1.2),PY(19.2)+.45,PZ+1.55);});
+  tlabels.push({t:'LM A · B · C',pos:new THREE.Vector3(PX(29.8),PY(20.0),PZ+1.8),part:'lm',small:1});
+})();
+
+/* ---- SSR ---- */
+(function(){const g=newPart('ssr');
+  pbox(g,26.4,14,4.4,2.4,2.3,0x17191b);
+  tplane(g,3.8,1.2,txtTex('SSR-25DD',300,100,{fg:'#e9e4d8',bg:'#17191b',k:.42}),PX(28.6),PY(15.2),PZ+2.32);
+  [[27.1,15.9],[30.1,15.9],[27.1,14.5],[30.1,14.5]].forEach(([x,y])=>screw(g,x,y,PZ+2.4));
+  tlabels.push({t:'SSR-25DD · aleta',pos:new THREE.Vector3(PX(28.6),PY(13.2),PZ+2.3),part:'ssr',small:1});
+})();
+
+/* ---- fuente 24 V ---- */
+(function(){const g=newPart('fuente');
+  pbox(g,2.2,2,13,4.8,5,0xc4c9cd,{metalness:.5,roughness:.45});
+  const grid=ctex(640,240,(x,W,H)=>{x.fillStyle='#bfc4c8';x.fillRect(0,0,W,H);x.fillStyle='#7d858b';for(let i=12;i<W-12;i+=22)for(let j=12;j<H-60;j+=22){x.beginPath();x.arc(i,j,4,0,7);x.fill();}
+    x.fillStyle='#10161b';x.fillRect(150,170,340,56);x.fillStyle='#46c28a';x.font='bold 30px system-ui,Arial';x.textAlign='center';x.fillText('24 V · 10 A',W/2,208);});
+  tplane(g,12.4,4.4,grid,PX(8.7),PY(4.4),PZ+5.02);
+  pbox(g,13.0,2.4,2.0,4.0,1.1,0x2f9a48,null,5.0);for(let k=0;k<6;k++)screw(g,14.0,2.7+k*.65,PZ+6.2);
+  tlabels.push({t:'Fuente 24 V · 10 A',pos:new THREE.Vector3(PX(8.7),PY(7.6),PZ+5.2),part:'fuente'});
+})();
+
+/* ---- borneras X1 ---- */
+const X1G=[[1,8,'+24 V control',0xd63a2a,'#d63a2a'],[9,16,'0 V',0x3d7dd8,'#3d7dd8'],[17,24,'Sensores y pull-cord',0x2f9a96,'#2f9a96'],[25,28,'MARCHA · PARO · REARME · EMERG',0x46c28a,'#46c28a'],[29,30,'Seta S0-1 (+24 F)',0x9a2a2a,'#9a2a2a'],[31,38,'Motores',0xf08a24,'#f08a24'],[39,40,'Solenoide Y1',0xe8c13a,'#e8c13a'],[41,45,'Torre',0xd9b22e,'#d9b22e'],[46,51,'Botonera manual TE-M',0x8a6cd6,'#8a6cd6']];
+(function(){const g=newPart('x1');const pw=.52,th=4.2,dp=3.4;
+  const gc=n=>X1G.find(r=>n>=r[0]&&n<=r[1]);
+  [[1,26,3.3],[27,51,8.7]].forEach(([a,b,yc])=>{const n=b-a+1,x0=16.9;
+    for(let i=0;i<n;i++){pbox(g,x0+i*pw+.01,yc-th/2,pw-.02,th,dp,0xd9dbd3);pbox(g,x0+i*pw+.08,yc+th/2-.55,pw-.16,.5,dp+.12,0x3a3f44);}
+    const tex=ctex(32*n,64,(x,W,H)=>{for(let i=0;i<n;i++){const r=gc(a+i);x.fillStyle=r[4];x.fillRect(i*32+1,6,30,H-12);x.fillStyle='#fff';x.font='bold 19px system-ui,Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(a+i,i*32+16,H/2+1);}});
+    tplane(g,n*pw,1.1,tex,PX(x0+n*pw/2),PY(yc-.3),PZ+dp+.03);
+    pbox(g,x0-.9,yc-th/2,.8,th,dp,0x7c848b);pbox(g,x0+n*pw+.1,yc-th/2,.8,th,dp,0x7c848b);});
+  tlabels.push({t:'X1-1 … X1-26',pos:new THREE.Vector3(PX(23.5),PY(.3),PZ+3.6),small:1});
+  tlabels.push({t:'X1-27 … X1-51',pos:new THREE.Vector3(PX(23.5),PY(11.8),PZ+3.6),small:1});
+  tlabels.push({t:'X1 · borneras de campo (51)',pos:new THREE.Vector3(PX(26.5),PY(11.9),PZ+3.6),part:'x1'});
+})();
+
+/* ---- puerta ---- */
+const doorG=new THREE.Group();doorG.position.set(-20,20,15.2);TB.add(doorG);
+(function(){const g=newPart('puerta');TB.remove(g);doorG.add(g);g.position.set(0,0,0);
+  const sh=new THREE.Shape();sh.moveTo(0,-20);sh.lineTo(40,-20);sh.lineTo(40,20);sh.lineTo(0,20);sh.lineTo(0,-20);
+  const HOLES=[[29.2,14.4],[29.2,5.9],[24.4,-1.6],[29.2,-1.6],[34,-1.6]];
+  HOLES.forEach(([x,y])=>{const h=new THREE.Path();h.absarc(x,y,1.1,0,Math.PI*2,true);sh.holes.push(h);});
+  const gm=new THREE.ExtrudeGeometry(sh,{depth:.4,bevelEnabled:false,curveSegments:20});gm.translate(0,0,-.2);
+  const dm=new THREE.Mesh(gm,M(0xc4cbd1,{roughness:.55,metalness:.15}));g.add(dm);
+  const cz=(r,len,c,x,y,z,o)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,20),M(c,o));m.rotation.x=Math.PI/2;m.position.set(x,y,z);g.add(m);return m;};
+  const bk=(sx,sy,sz,c,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),M(c));m.position.set(x,y,z);g.add(m);};
+  // seta
+  cz(2.7,.12,0xe8c13a,29.2,14.4,.26);cz(1.6,.7,0x1c1e20,29.2,14.4,.55);cz(2.0,1.2,0xd63a2a,29.2,14.4,1.3,{roughness:.35});cz(1.35,.5,0xd63a2a,29.2,14.4,2.0,{roughness:.35});
+  cz(1.5,.3,0x8c949b,29.2,14.4,-.35,{metalness:.5});bk(2.2,2.2,3,0x2b2f33,29.2,14.4,-2.1);
+  // selector
+  cz(1.4,.45,0x1c1e20,29.2,5.9,.45);cz(.95,1.4,0x2b2f33,29.2,5.9,1.1);bk(.3,1.6,.25,0xe9e4d8,29.2,5.9,1.85);cz(1.5,.3,0x8c949b,29.2,5.9,-.35,{metalness:.5});bk(2.2,2.2,3,0x2b2f33,29.2,5.9,-2.1);
+  // pulsadores
+  [[24.4,0x2fa85a],[29.2,0xd63a2a],[34,0x3b6fd6]].forEach(([x,c])=>{cz(1.35,.45,0x8c949b,x,-1.6,.45,{metalness:.5});cz(1.0,.8,c,x,-1.6,.85,{emissive:c,emissiveIntensity:.25});cz(1.5,.3,0x8c949b,x,-1.6,-.35,{metalness:.5});bk(2.2,2.2,3,0x2b2f33,x,-1.6,-2.1);});
+  // textos en la puerta
+  [['EMERG · S0',29.2,10.3,0xe8c13a],['MODO AUTO · 0 · MAN',29.2,2.7,0xffffff],['MARCHA',24.4,-4.1,0xffffff],['PARO',29.2,-4.1,0xffffff],['REARME',34,-4.1,0xffffff]].forEach(([t,x,y])=>
+    tplane(g,t.length>8?6.2:3.6,1.0,txtTex(t,t.length>8?420:240,64,{fg:'#1c1e20',k:.5}),x,y,.22));
+  tplane(g,13,3.2,txtTex('INGENIO MINERO INTELIGENTE',780,190,{fg:'#e9e4d8',bg:'#2b2f33',k:.2}),9.5,14.4,.22);
+  tplane(g,13,1.2,txtTex('ETN 801 · Autómatas Programables II',780,72,{fg:'#1c1e20',k:.55}),9.5,10.8,.22);
+  // bisagras y cerradura
+  [[0,10],[0,-10]].forEach(([x,y])=>{const h=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,4,12),M(0x4b535a,{metalness:.5}));h.position.set(x,y,.1);g.add(h);});
+  cz(.8,.4,0x2b2f33,38.3,-16,.35);bk(.2,1.3,.25,0xc9ced2,38.3,-16,.62);
+  tlabels.push({t:'Puerta · 5 mandos',lp:new THREE.Vector3(10,19,.6),obj:doorG,part:'puerta'});
+  tlabels.push({t:'seta',lp:new THREE.Vector3(33.5,17.4,2.2),obj:doorG,small:1});
+  tlabels.push({t:'hasta ≥ 6 cm del borde',lp:new THREE.Vector3(30,-8,.4),obj:doorG,small:1,dim:1});
+})();
+
+/* ---- cableado esquemático ---- */
+const TW=new THREE.Group();TW.visible=false;TB.add(TW);
+(function(){
+  const rp=(pts,r)=>{const cp=new THREE.CurvePath();let prev=pts[0].clone();
+    for(let i=1;i<pts.length-1;i++){const a=pts[i-1],b=pts[i],c=pts[i+1];const d1=b.clone().sub(a),d2=c.clone().sub(b);const rr=Math.min(r,d1.length()/2,d2.length()/2);
+      const p1=b.clone().sub(d1.clone().normalize().multiplyScalar(rr)),p2=b.clone().add(d2.clone().normalize().multiplyScalar(rr));
+      cp.add(new THREE.LineCurve3(prev,p1));cp.add(new THREE.QuadraticBezierCurve3(p1,b,p2));prev=p2;}
+    cp.add(new THREE.LineCurve3(prev,pts[pts.length-1]));return cp;};
+  const W=(arr,c,z,name)=>{const pts=arr.map(([x,y])=>new THREE.Vector3(PX(x),PY(y),PZ+z));
+    const m=new THREE.Mesh(new THREE.TubeGeometry(rp(pts,.7),90,.14,6,false),M(c,{emissive:c,emissiveIntensity:.35,roughness:.5}));TW.add(m);};
+  W([[6.8,25.2],[6.8,24.0],[1.5,24.0],[1.5,4.4],[2.2,4.4]],0x8b5a2b,9.0);                 // 220 V → fuente
+  W([[15.2,5.8],[15.9,5.8],[15.9,25.0],[16.7,25.0],[16.7,25.5]],0xd63a2a,9.4);             // +24 V → barras
+  W([[15.2,3.2],[16.1,3.2],[16.1,24.6],[25.0,24.6],[25.0,25.4]],0x3d7dd8,9.8);             // 0 V
+  W([[17.6,10.9],[17.6,12.0],[1.8,12.0],[1.8,22.2],[2.6,22.2]],0x2f9a96,9.0);              // entradas X1 → PLC
+  W([[12.0,14.0],[12.0,13.0],[21.7,13.0],[21.7,14.0]],0xf08a24,9.0);                      // salidas PLC → relés
+  W([[17.0,21.2],[17.8,21.2]],0xf08a24,9.0);
+  W([[15.5,23.0],[15.5,24.0],[27.5,24.0],[27.5,23.0]],0x8a6cd6,9.4);                      // RS-485
+  tlabels.push({t:'220 V',pos:new THREE.Vector3(PX(1.5),PY(14),PZ+9),small:1,wire:1});
+  tlabels.push({t:'RS-485 A/B',pos:new THREE.Vector3(PX(21),PY(24.9),PZ+9.4),small:1,wire:1});
+  tlabels.push({t:'salidas → relés',pos:new THREE.Vector3(PX(17),PY(12.2),PZ+9),small:1,wire:1});
+  tlabels.push({t:'entradas ← X1',pos:new THREE.Vector3(PX(10),PY(11.2),PZ+9),small:1,wire:1});
+})();
+
+/* tag de pieza en cada malla (para elegir con el clic) */
+Object.keys(TP).forEach(id=>TP[id].traverse(o=>{if(o.isMesh)o.userData.part=id;}));
+TB.traverse(o=>{if(o.isMesh&&o.material&&o.material.emissive)o.userData.e0=o.material.emissive.getHex();});
+
+/* ====================== datos de piezas del tablero ====================== */
+const TPARTS=[
+ {id:'caja',name:'Caja TE-01 y placa',sub:'40 × 40 × 15 cm · placa 36 × 36',
+  what:'Caja con puerta frontal. Adentro, la placa de montaje de 36 × 36 cm va sobre 4 separadores, a 1 cm del fondo. Todo el equipo se atornilla a la placa; la puerta lleva solo los mandos.',
+  where:['Fuera de la base de la maqueta, a la derecha (x ≈ 138 cm), como en la etapa 9','Equipo más profundo: el PLC (6 cm). Quedan ≈ 7 cm libres hasta la puerta','Prensaestopas abajo: 1 para el 220 V (izquierda) y 3 para los cables de campo (derecha)'],
+  conn:'La puerta se une a la placa con un haz flexible por el lado de las bisagras (izquierda), con holgura para abrir 120°.',
+  warn:'Mide tu caja y tu placa reales: este modelo supone 36 × 36 cm de placa y deja ≈ 3,7 cm libres arriba.',view:'plate'},
+ {id:'entrada',name:'Entrada 220 V: X0 y Q1',sub:'bornera L · N · PE + térmico 2P 6 A',
+  what:'X0 es la bornera donde entra el cable de 220 V (L, N y tierra). Q1 es el interruptor termomagnético de 2 polos y 6 A: protege la fuente y corta todo el tablero.',
+  where:['Riel DIN 1, extremo izquierdo (placa x 2,4 a 8,3 · y 25,2 a 30,8)','El cable entra por el prensaestopa izquierdo y sube por la canaleta lateral'],
+  conn:'De Q1 baja el 220 V a la fuente de 24 V (abajo a la izquierda). Es lo único de 220 V dentro del tablero.',
+  warn:'Mantén el 220 V separado del resto: solo toca X0, Q1 y la entrada de la fuente.',view:'din'},
+ {id:'fusibles',name:'Fusibles F1–F3 y barras',sub:'+24 C · +24 F · +24 S · 0 V',
+  what:'Tres protecciones parten el 24 V en tres ramas, cada una con su barra: +24 C (control: PLC y sensores), +24 F (fuerza: motores y solenoide, con la seta S0-1 en serie) y +24 S (señalización: torre y zumbador). El 0 V es común.',
+  where:['F1 2 A → +24 C','F2 6 A → +24 F (pasa por la seta S0-1)','F3 2 A → +24 S','Barras rojas +24 y barra azul 0 V, a la derecha de los fusibles'],
+  conn:'De las barras salen cables a X1 (bornes 1–8 reciben +24 C y 9–16 el 0 V) y a la alimentación de cada módulo.',view:'din'},
+ {id:'plc',name:'A1 · PLC TRILOGIC T100MD-2424+',sub:'entradas arriba · salidas abajo',
+  what:'El que manda la planta: seguridad, secuencia de arranque, niveles de TK-2 y la clasificación. Es esclavo Modbus RTU por RS-485 y publica estados y contadores para el ESP32.',
+  where:['Placa: x 2,2 a 17 · y 14 a 23 cm (14,8 × 9 cm)','Entradas (I) en la regleta de arriba, salidas (O) en la de abajo'],
+  conn:'Entradas ← X1. Salidas → módulos de relé A2/A3 y SSR. RS-485 A/B ↔ MAX3485 del ESP32.',
+  warn:'Las entradas son solo NPN. El encoder LJ12A3 es PNP: lleva la interfaz con BC547 antes de I3.',view:'plc'},
+ {id:'a2',name:'A2 · módulo de 8 relés',sub:'K1…K8',
+  what:'Recibe las salidas del PLC y conmuta las cargas: motores de CT-03 (K1) y CT-01 (K5), alimentador, zaranda y otras. Cada carga inductiva lleva su diodo 1N5408.',
+  where:['Placa: x 17,8 a 25,6 · y 18,2 a 23 (junto al PLC, a la derecha)'],
+  conn:'Bobinas ← salidas del PLC. Contactos → bornes de motores en X1 (31–38), con 12 V del convertidor LM A.',view:'plc'},
+ {id:'a3',name:'A3 · módulo de 4 relés',sub:'K9…K12 · torre de señalización',
+  what:'Maneja la torre de señalización (verde, amarillo, rojo) y el zumbador, con la rama +24 S.',
+  where:['Placa: x 17,8 a 25,6 · y 14 a 17,6 (debajo de A2)'],
+  conn:'Contactos → X1-41 a 45 (torre).',view:'plc'},
+ {id:'esp',name:'U3 ESP32 y U4 MAX3485',sub:'apoyo · Wi-Fi · Modbus',
+  what:'Apoyo, no mando: HMI/SCADA por Wi-Fi, calibración de parámetros y respaldo de CT-03. Habla con el PLC por RS-485 con el módulo MAX3485.',
+  where:['ESP32: placa x 26,4 a 30 · y 20,2 a 23','MAX3485 en placa perforada al lado: x 30,6 a 34,2'],
+  conn:'A y B del MAX3485 ↔ RS-485 del PLC. Alimentado a 5 V por LM C.',
+  warn:'Un solo cerebro conectado a X1 a la vez: nunca el ESP32 y el PLC juntos. Las entradas del ESP32 necesitan divisor a 3,3 V.',view:'plc'},
+ {id:'lm',name:'Convertidores LM A · B · C',sub:'12 V · 6 V · 5 V',
+  what:'Tres reductores LM2596 desde los 24 V: A → 12 V para los motores JGA25-370 de CT-03 y CT-01; B → 6 V para el solenoide JF-0530B de la aleta; C → 5 V para el ESP32.',
+  where:['Placa: x 26,4 · 28,9 · 31,4 · y 17 a 19,4'],
+  conn:'LM A sale por K1/K5 a los motores. LM B pasa por el SSR (Y1). LM C alimenta al ESP32.',
+  warn:'Ajusta cada salida con el multímetro antes de conectar motor, solenoide o ESP32.',view:'plc'},
+ {id:'ssr',name:'SSR-25DD',sub:'disparo rápido de la aleta',
+  what:'Relé de estado sólido para el solenoide de la aleta: aguanta el disparo en el instante preciso que un relé mecánico no sigue. Conmuta el lado negativo del solenoide.',
+  where:['Placa: x 26,4 a 30,8 · y 14 a 16,4'],
+  conn:'Entrada ← salida O7 del PLC. Salida → solenoide Y1 (X1-39/40), con 6 V de LM B y diodo 1N5408 en paralelo.',view:'plc'},
+ {id:'fuente',name:'Fuente 24 V · 10 A',sub:'alimenta todo el tablero',
+  what:'Entra 220 V por Q1 y salen 24 V hacia las barras. Se atornilla a la placa con tornillos M4.',
+  where:['Abajo a la izquierda: x 2,2 a 15,2 · y 2 a 6,8'],
+  conn:'+24 V → F1, F2, F3 por la barra. 0 V → barra 0 V.',
+  warn:'Revisa la medida real de tu fuente: en la guía ocupa 13 × 4,8 cm y una de 10 A suele ser más grande.',view:'x1'},
+ {id:'x1',name:'X1 · borneras de campo (51)',sub:'X1-1 … X1-51',
+  what:'Aquí llegan todos los cables que van a la planta. 51 borneras UK2,5 numeradas, en dos rieles. El color de cada bornera marca su grupo.',
+  where:['Riel inferior: X1-1 a 26 · riel superior: X1-27 a 51','Placa: x 16 a 31 · y 1 a 11'],
+  conn:'Se numera igual que la guía del tablero: 1–8 +24 C · 9–16 0 V · 17–24 sensores · 25–28 pulsadores y seta · 29–30 S0-1 · 31–38 motores · 39–40 solenoide · 41–45 torre · 46–51 TE-M.',
+  warn:'Con 51 UK2,5 de 5,2 mm hacen falta 26,5 cm de riel. En el PDF de la guía X1 se dibujó en una sola fila de 18 cm y así no entra: aquí van en 2 rieles apilados y el resto del tablero sube 5 cm. Tienes 30 borneras: faltan ≈ 30.',view:'x1',legend:true},
+ {id:'puerta',name:'Puerta con los 5 mandos',sub:'seta · selector · MARCHA · PARO · REARME',
+  what:'La puerta lleva solo los mandos, todos en agujeros de Ø 22 mm: seta de emergencia (EMERG · S0), selector AUTO · 0 · MAN, y los pulsadores MARCHA (verde), PARO (rojo) y REARME (azul).',
+  where:['Agujeros a ≥ 6 cm del borde derecho','Seta arriba, selector debajo, pulsadores en una fila abajo'],
+  conn:'Los cables salen por el lado de las bisagras (izquierda) en un haz con espiral. Pulsadores y seta → X1-25 a 30; el contacto NC de la seta corta la rama +24 F.',
+  warn:'Deja holgura en el haz: la puerta abre unos 120° y el cable no debe tirar de los bornes.',view:'door'},
+ {id:'canaletas',name:'Canaletas y rieles DIN',sub:'3 canaletas 25 × 25 · 3 rieles',
+  what:'Tres canaletas ranuradas de 25 × 25 mm ordenan los cables entre franjas, y los rieles DIN de 35 mm llevan los fusibles, el térmico y las borneras.',
+  where:['Canaletas a y ≈ 12,4 · 23,4 · 31,2 cm de la placa','Riel 1 arriba (X0 a barras) · rieles 2 y 3 abajo (X1)'],
+  conn:'Todo cable pasa por una canaleta: el 220 V por la izquierda, el 24 V por el centro y las señales de campo por la derecha.',view:'plate'}
+];
+const TCAM={
+ open:{p:[0,27,118],t:[8,20,6],door:105},
+ closed:{p:[10,23,92],t:[10,20,10],door:0},
+ plate:{p:[11,21,76],t:[8,21,2],door:125},
+ din:{p:[8,28,48],t:[6,28,2],door:125},
+ plc:{p:[14,21,58],t:[11,20,2],door:125},
+ x1:{p:[18,9,42],t:[15,7,1.5],door:125},
+ door:{p:[14,18,66],t:[14,18,15],door:0},
+ side:{p:[96,30,60],t:[0,20,7],door:0}
+};
+const tstate={sel:null,door:105,doorT:105,box:null};
+
+/* ====================== interfaz del tablero ====================== */
+tlabels.forEach(l=>{const d=document.createElement('div');d.className='lb'+(l.dim?' dim':'')+(l.wire?' wire':'');d.textContent=l.t;if(l.small)d.style.fontWeight=500;d.style.display='none';l.el=d;labDiv.appendChild(d);});
+const tul=document.getElementById('tparts');
+TPARTS.forEach((p,i)=>{const li=document.createElement('li');li.dataset.id=p.id;li.innerHTML='<span class="n">'+(i+1)+'</span><span class="t">'+p.name+'<small>'+p.sub+'</small></span>';li.onclick=()=>selectPart(p.id,false);tul.appendChild(li);});
+state.dims=true;state.tl=true;
+let hlBox=null;
+function tgo(c){tw={t0:performance.now(),d:900,p0:camera.position.clone(),t0v:controls.target.clone(),p1:new THREE.Vector3(...c.p),t1:new THREE.Vector3(...c.t)};
+  if(c.door!==undefined){tstate.doorT=c.door;document.getElementById('door').value=c.door;}
+  document.querySelectorAll('#camT .btn').forEach(b=>b.classList.toggle('on',TCAM[b.dataset.tcam]===c));}
+function setHl(id){
+  TB.traverse(o=>{if(o.isMesh&&o.userData.e0!==undefined&&o.material.emissive)o.material.emissive.setHex(o.userData.e0);});
+  if(hlBox){TB.remove(hlBox);hlBox=null;}
+  if(!id)return;
+  if(id!=='caja'){TP[id].traverse(o=>{if(o.isMesh&&o.material.emissive&&o.userData.e0===0)o.material.emissive.setHex(0x331c06);});
+    TP[id].updateMatrixWorld(true);hlBox=new THREE.BoxHelper(TP[id],0xf08a24);TB.add(hlBox);}
+}
+function selectPart(id,fromClick){
+  tstate.sel=id;setHl(id);
+  [...document.querySelectorAll('#tparts li')].forEach(li=>li.classList.toggle('sel',li.dataset.id===id));
+  const p=TPARTS.find(x=>x.id===id);if(p&&TCAM[p.view]&&(!fromClick||p.id==='puerta'||tstate.door<60))tgo(TCAM[p.view]);
+  showTInfo();
+}
+function showTInfo(){
+  const el=document.getElementById('info');numLabels.forEach(n=>n.el.style.display='none');
+  const p=TPARTS.find(x=>x.id===tstate.sel);
+  if(!p){
+    el.innerHTML='<span class="tag">Tablero eléctrico</span><h2>Mapa 3D de TE-01</h2>'+
+    '<p>Caja de 40 × 40 × 15 cm con la placa de montaje de 36 × 36 cm. La puerta lleva los 5 mandos; todo lo demás va en la placa, en tres franjas:</p>'+
+    '<ul><li><b>Arriba:</b> entrada 220 V, protecciones y barras de 24 V (riel DIN 1).</li><li><b>Al centro:</b> PLC, módulos de relé, ESP32, convertidores y SSR.</li><li><b>Abajo:</b> fuente de 24 V y las 51 borneras de campo X1.</li></ul>'+
+    '<div class="key">Haz clic en una pieza del modelo o de la lista. Usa el control “Puerta” para abrirla y “Caja” para ver a través de las paredes.</div>'+
+    '<div class="warn"><b>Lo que mostró el modelo:</b> las 51 borneras X1 ocupan ≈ 26 cm de riel y en el PDF se dibujaron en 18 cm. Aquí van en dos rieles apilados y todo lo demás sube 5 cm.</div>';
+    return;}
+  const i=TPARTS.indexOf(p)+1;
+  el.innerHTML='<span class="tag">Pieza '+i+'</span><h2>'+p.name+'</h2><p>'+p.what+'</p>'+
+   '<h3>Dónde va</h3><ul>'+p.where.map(t=>'<li>'+t+'</li>').join('')+'</ul>'+
+   '<h3>Con qué se conecta</h3><p>'+p.conn+'</p>'+
+   (p.legend?'<h3>Grupos de borneras</h3><div class="leg">'+X1G.map(r=>'<i style="background:'+r[4]+'"></i><span><b>X1-'+r[0]+(r[1]>r[0]?' a '+r[1]:'')+'</b> · '+r[2]+'</span>').join('')+'</div>':'')+
+   (p.warn?'<div class="warn">'+p.warn+'</div>':'');
+}
+function setMode(m){
+  state.mode=m;state.link=false;
+  document.querySelectorAll('.modes .btn').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));
+  document.getElementById('pPlanta').style.display=m==='planta'?'':'none';
+  document.getElementById('pTab').style.display=m==='tablero'?'':'none';
+  document.getElementById('camP').style.display=m==='planta'?'':'none';
+  document.getElementById('camT').style.display=m==='tablero'?'':'none';
+  TB.visible=m==='tablero';
+  controls.minDistance=m==='tablero'?8:25;controls.maxDistance=m==='tablero'?240:420;
+  scene.fog.near=m==='tablero'?400:260;scene.fog.far=m==='tablero'?800:520;
+  if(m==='tablero'){state.flow=false;document.getElementById('flow').checked=false;clearParticles();numLabels.forEach(n=>n.el.style.display='none');
+    camera.position.set(0,27,118);controls.target.set(8,20,6);tgo(TCAM.open);}
+  else{goCam('iso');}
+  applyStages();showInfo();
+}
+document.querySelectorAll('.modes .btn').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+document.querySelectorAll('#camT .btn').forEach(b=>b.onclick=()=>tgo(TCAM[b.dataset.tcam]));
+document.getElementById('door').oninput=e=>{tstate.door=tstate.doorT=+e.target.value;};
+document.getElementById('wall').oninput=e=>{wallMats.forEach(m=>m.opacity=+e.target.value/100);};
+document.getElementById('wires').onchange=e=>{TW.visible=e.target.checked;};
+document.getElementById('dims').onchange=e=>{state.dims=e.target.checked;};
+document.getElementById('tlbl').onchange=e=>{state.tl=e.target.checked;};
+function tickTablero(dt){
+  if(state.mode!=='tablero')return;
+  tstate.door+=(tstate.doorT-tstate.door)*Math.min(1,dt*5);
+  doorG.rotation.y=-tstate.door*Math.PI/180;
+  if(hlBox&&tstate.sel==='puerta'){doorG.updateMatrixWorld(true);hlBox.update();}
+}
+const _tv=new THREE.Vector3();const KEEP=new Set(['prensaestopa 220 V','3 prensaestopas · cables al campo','TE-01 · caja 40 × 40 × 15 cm','40 cm','15 cm de fondo']);
+function tabLabels(rect){
+  const on=state.mode==='tablero';const near=camera.position.distanceTo(controls.target)<62;
+  tlabels.forEach(l=>{
+    if(!on||!state.tl||(l.dim&&!state.dims)||(l.wire&&!TW.visible)||(l.small&&!near&&!l.dim)||(tstate.door<50&&!l.obj&&!KEEP.has(l.t))){l.el.style.display='none';return;}
+    if(l.obj){doorG.updateMatrixWorld(true);_tv.copy(l.lp).applyMatrix4(l.obj.matrixWorld);}else _tv.copy(l.pos);
+    _tv.project(camera);if(_tv.z>1||_tv.z<-1){l.el.style.display='none';return;}
+    l.el.style.display='block';l.el.style.left=((_tv.x+1)/2*rect.width)+'px';l.el.style.top=((1-_tv.y)/2*rect.height)+'px';});
+}
+/* clic en el modelo para elegir una pieza */
+(function(){const ray=new THREE.Raycaster(),mv=new THREE.Vector2();let pd=null;
+  cv.addEventListener('pointerdown',e=>{pd=[e.clientX,e.clientY];});
+  cv.addEventListener('pointerup',e=>{if(!pd||state.mode!=='tablero')return;if(Math.hypot(e.clientX-pd[0],e.clientY-pd[1])>4)return;pd=null;
+    const r=cv.getBoundingClientRect();mv.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(mv,camera);
+    const hits=ray.intersectObjects(TB.children,true).filter(h=>h.object.userData.part&&h.object.visible);
+    if(!hits.length)return;const h=hits.find(x=>x.object.userData.part!=='caja')||hits[0];selectPart(h.object.userData.part,true);});})();
+
+/* ====================== bucle ====================== */
+function resize(){const r=cv.parentElement.getBoundingClientRect();renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix();}
+window.addEventListener('resize',resize);
+let last=performance.now();const v=new THREE.Vector3();
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(tw){const k=Math.min(1,(now-tw.t0)/tw.d);const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;camera.position.lerpVectors(tw.p0,tw.p1,e);controls.target.lerpVectors(tw.t0v,tw.t1,e);if(k>=1)tw=null;}
+  controls.update();if(state.mode==='planta')stepParticles(dt);tickTablero(dt);
+  renderer.render(scene,camera);
+  const rect=cv.getBoundingClientRect();
+  tabLabels(rect);
+  labels.forEach(l=>{if(state.mode==='tablero'){l.el.style.display='none';return;}let show=state.labels&&(l.stage===0?true:(l.stage===-1?state.pause:(l.stage<=state.n||state.ghost&&false)));
+    if(!show){l.el.style.display='none';return;}
+    v.copy(l.pos).project(camera);if(v.z>1||v.z<-1){l.el.style.display='none';return;}
+    l.el.style.display='block';l.el.style.left=((v.x+1)/2*rect.width)+'px';l.el.style.top=((1-v.y)/2*rect.height)+'px';});
+  if(state.link&&state.mode==='planta')numLabels.forEach(n=>{v.copy(n.pos).project(camera);if(v.z>1){n.el.style.display='none';return;}n.el.style.display='grid';n.el.style.left=((v.x+1)/2*rect.width)+'px';n.el.style.top=((1-v.y)/2*rect.height)+'px';});
+  requestAnimationFrame(frame);
+}
+resize();showInfo();applyStages();requestAnimationFrame(frame);
+window.__maq={state,applyStages,goCam,showInfo,camera,controls,renderer,setMode,selectPart,tgo,TB,tstate};
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+﻿Tipo;N°;Etiqueta;Dispositivo / carga;Contacto / interfaz;Nota
+Entrada;1;MARCHA;Pulsador verde 22 mm (TE-B);NA;
+Entrada;2;PARO;Pulsador rojo 22 mm (TE-B);NC;ON en reposo
+Entrada;3;ENC_A;Encoder 600 ppr, fase A;NPN;HSC1
+Entrada;4;ENC_B;Encoder 600 ppr, fase B;NPN;HSC1
+Entrada;5;XRT_PRES;Caja XRT: presencia de roca (retrorreflectivo);NPN;ON = roca en el haz
+Entrada;6;XRT_CLAR;Caja XRT: sensor IR difuso E3F-DS30C4;NPN;ON = roca clara (ganga)
+Entrada;7;EMERG;Seta de emergencia;NC;ON = sin emergencia
+Entrada;8;REARME;Pulsador azul 22 mm (TE-B);NA;
+Entrada;9;SEL_AUTO;Selector AUTO-0-MAN, posición AUTO;NA;
+Entrada;10;SEL_MAN;Selector AUTO-0-MAN, posición MAN;NA;solo indicación
+Entrada;11;PULLCORD;Interruptor de cable CT-03;NC;ON = cable sin tirar
+Entrada;12;LSH_TK1;Capacitivo LJC30A3 (nivel alto TK-1);NPN;
+Entrada;13;LSH_TK2;E3F-DS30C4 (nivel alto TK-2);NPN;
+Entrada;14;LSL_TK2;E3F-DS30C4 (nivel bajo TK-2);NPN;
+Entrada;15;METAL;Inductivo LJ30A3-15-Z/BX (metal extraño);NPN;
+Entrada;16;ATASCO;E3F-DS30C4 (canaleta de sobretamaño);NPN;
+Entrada;17;MODO_SIM;Puente / interruptor de prueba;NA;encoder simulado
+Salida;1;M1_CT03;Motorreductor 200 rpm · cinta de clasificación;Relé K1;
+Salida;2;M5_ALIM;Motovibrador del alimentador;Relé K2;
+Salida;3;M4_ZAR;Motovibrador de la zaranda;Relé K3;
+Salida;4;M3_CT02;Motorreductor 60 rpm · cinta de retorno;Relé K4;
+Salida;5;L_ROJO;Torre: rojo (falla / emergencia);Relé K5;fuera del MCR
+Salida;6;BUZZER;Torre: zumbador;Relé K6;fuera del MCR
+Salida;7;ALETA;Solenoide JF-0530B de la aleta;SSR-25DD;salida PNP 24 V
+Salida;9;M2_CT01;Motorreductor 60 rpm · cinta de carga;Relé K7;
+Salida;10;CHANC;Chancadora (simulada) + piloto;Relé K8;
+Salida;11;L_VERDE;Torre: verde (marcha);Relé K9;
+Salida;12;L_AMBAR;Torre: ámbar (aviso);Relé K10;
+Relé interno;;SEGURO;Seguridad OK (emergencia, pull-cord, sin falla);;
+Relé interno;;FALLA;Falla enclavada (se borra con REARME);;
+Relé interno;;RUN;Marcha automática pedida (enclavada);;
+Relé interno;;VACIADO;Parada controlada: vaciar cintas;;
+Relé interno;;EN_MARCH;Arranque terminado;;
+Relé interno;;PERM_TK2;TK-2 acepta material (histéresis LSL/LSH);;
+Relé interno;;ALM_MET;Alarma metal extraño (3 s);;
+Relé interno;;ALM_ATAS;Alarma atasco (enclavada);;
+Relé interno;;EN_CAJA;Hay una roca dentro de la caja XRT;;
+Relé interno;;CLARO_V;La roca actual se vio clara (ganga);;
+Temporizador;;T_PREAR;Aviso sonoro antes de arrancar;SV 20 (x0,1 s);
+Temporizador;;T_M5;CT-03 → alimentador;SV 20 (x0,1 s);
+Temporizador;;T_M4;alimentador → zaranda;SV 20 (x0,1 s);
+Temporizador;;T_M3;zaranda → CT-02;SV 20 (x0,1 s);
+Temporizador;;T_CH;CT-02 → chancadora;SV 20 (x0,1 s);
+Temporizador;;T_M2;chancadora → CT-01;SV 20 (x0,1 s);
+Temporizador;;T_TK1;TK-1 libre 3 s → chancadora;SV 30 (x0,1 s);
+Temporizador;;T_VAC1;Vaciado: para alim., zaranda, CT-02;SV 100 (x0,1 s);
+Temporizador;;T_VAC2;Vaciado: para CT-03;SV 50 (x0,1 s);
+Temporizador;;T_ATAS;Canaleta tapada 3 s = atasco;SV 30 (x0,1 s);
+Temporizador;;T_MET;Duración alarma metal;SV 30 (x0,1 s);
+Temporizador;;T_BUZ;Zumbador de falla 3 s;SV 30 (x0,1 s);

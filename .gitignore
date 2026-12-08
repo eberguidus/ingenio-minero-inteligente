@@ -1,0 +1,7 @@
+# Archivos temporales
+~$*
+*.tmp
+.DS_Store
+Thumbs.db
+# Compilacion Arduino
+build/

@@ -1,0 +1,176 @@
+' Ingenio Minero Inteligente - Custom Functions TBASIC (i-TRiLOGI) - Rev. F 05/12/2026 (RS-485 + modo manual + parada por metal + posicion del encoder para calibrar)
+' Planta sin chancadora, CT-02, TK-1, canaleta ni torre. Base: clasificador CT-03 de la feria.
+' Solo referencia: estas funciones ya vienen DENTRO del archivo .PC7 (se cargan con el ladder). No hace falta pegarlas.
+' Variables A-Z: enteros de 32 bits. DM[]: 16 bits.
+
+'========== Fn #1 INIT ==========
+' Una vez al encender (1st.Scan)
+IF DM[1] = 0 THEN
+  DM[1] = 20     ' pulsos del haz XRT a la aleta (CALIBRAR; 1 pulso = 27 mm)
+ENDIF
+FOR I = 21 TO 30
+  DM[I] = 0      ' cola de rocas vacia
+NEXT
+FOR I = 100 TO 113
+  DM[I] = 0      ' contadores y estado para el ESP32
+NEXT
+DM[99] = 802     ' firma Rev F: el ESP32 la busca para saber que habla con este programa
+DM[120] = 0      ' ordenes manuales de la HMI
+DM[121] = 0      ' senal de vida del ESP32
+DM[122] = 0      ' el ESP32 confirma aqui el ultimo corte (DM[111])
+W = 0            ' ultima senal de vida vista
+T = 0            ' decimas de segundo sin senal de vida
+G = 0            ' pulso de aleta manual ya dado
+CLRIO ALETA
+CLRIO EN_CAJA
+CLRIO CLARO_V
+P = 0            ' posicion de la banda CT-03 (pulsos)
+Y = 0            ' posicion hace 1 s (velocidad)
+
+'========== Fn #2 PULSO ==========
+' Cada pulso del encoder (o pulso falso con MODO_SIM)
+P = P + 1
+DM[112] = P & 32767       ' posicion de la banda para el ESP32 (calibracion)
+FOR I = 21 TO 30
+  IF DM[I] > 0 THEN
+    DM[I] = DM[I] - 1
+    IF DM[I] = 0 THEN
+      SETIO ALETA         ' la roca llego a la aleta
+    ENDIF
+  ENDIF
+NEXT
+
+'========== Fn #3 ENTRA ==========
+' La roca corta el haz de presencia
+SETIO EN_CAJA
+CLRIO CLARO_V
+F = P                     ' posicion de entrada
+
+'========== Fn #4 SALE ==========
+' La roca deja el haz: clasificar
+CLRIO EN_CAJA
+DM[113] = P & 32767       ' posicion al salir del haz (aprender DM[1])
+DM[110] = P - F           ' largo de la roca (pulsos)
+DM[101] = DM[101] + 1     ' rocas totales
+IF TESTIO(CLARO_V) <> 0 THEN
+  DM[103] = DM[103] + 1   ' clara = ganga: la aleta no se mueve
+ELSE
+  DM[102] = DM[102] + 1   ' oscura = mineral: a la cola
+  Q = 0
+  FOR I = 21 TO 30
+    IF Q = 0 AND DM[I] = 0 THEN
+      DM[I] = DM[1]
+      Q = 1
+    ENDIF
+  NEXT
+ENDIF
+
+'========== Fn #5 VACIAR ==========
+' Al parar CT-03: cola vacia y aleta suelta
+FOR I = 21 TO 30
+  DM[I] = 0
+NEXT
+CLRIO ALETA
+CLRIO EN_CAJA
+
+'========== Fn #6 METAL ==========
+' Metal extraño bajo el alimentador: se cuenta (la parada la hace el ladder con FALLA)
+DM[104] = DM[104] + 1
+
+'========== Fn #7 ESTADO ==========
+' Cada 1 s: datos para el ESP32 (Modbus)
+DM[106] = P - Y           ' velocidad CT-03 en pulsos/s
+Y = P
+S = 0                     ' 0 parado
+IF TESTIO(RUN) <> 0 THEN
+  S = 1                   ' 1 arrancando
+ENDIF
+IF TESTIO(EN_MARCH) <> 0 THEN
+  S = 2                   ' 2 en marcha
+ENDIF
+IF TESTIO(VACIADO) <> 0 THEN
+  S = 3                   ' 3 vaciando
+ENDIF
+IF TESTIO(SEGURO) = 0 THEN
+  S = 4                   ' 4 falla o emergencia
+ENDIF
+IF TESTIO(SEL_MAN) <> 0 THEN
+  S = 5                   ' 5 manual
+ENDIF
+DM[100] = S
+K = 0                     ' alarmas en bits
+IF TESTIO(EMERG) = 0 THEN
+  K = K + 1
+ENDIF
+IF TESTIO(PULLCORD) = 0 THEN
+  K = K + 2
+ENDIF
+IF TESTIO(ALM_MET) <> 0 THEN
+  K = K + 4
+ENDIF
+IF TESTIO(LSH_TK2) <> 0 THEN
+  K = K + 8
+ENDIF
+DM[105] = K
+DM[107] = INPUT[1]        ' entradas 1-16 en bits (bit 0 = I1)
+DM[108] = OUTPUT[1]       ' salidas 1-16 en bits (bit 0 = O1)
+DM[109] = RELAY[1]        ' marcas 1-16 en bits (bit 0 = SEGURO)
+
+'========== Fn #8 MANUAL ==========
+' Cada 0,1 s con MAN_ON: ordenes de la HMI (DM[120]) a las marcas MAN_*
+IF DM[121] <> W THEN
+  W = DM[121]
+  T = 0
+ELSE
+  T = T + 1
+ENDIF
+IF T = 21 THEN
+  DM[111] = DM[111] + 1   ' el ESP32 no habla hace 2 s: corte (debera confirmarlo)
+ENDIF
+IF T > 20 THEN
+  DM[120] = 0
+ENDIF
+IF DM[122] <> DM[111] THEN
+  C = 0                   ' el ESP32 aun no confirmo el ultimo corte: nada arranca solo
+ELSE
+  C = DM[120]
+ENDIF
+IF (C & 1) <> 0 THEN
+  SETIO MAN_CT03
+ELSE
+  CLRIO MAN_CT03
+ENDIF
+IF (C & 2) <> 0 THEN
+  SETIO MAN_AV
+ELSE
+  CLRIO MAN_AV
+ENDIF
+IF (C & 4) <> 0 THEN
+  SETIO MAN_ZAR
+ELSE
+  CLRIO MAN_ZAR
+ENDIF
+IF (C & 8) <> 0 THEN
+  SETIO MAN_CT01
+ELSE
+  CLRIO MAN_CT01
+ENDIF
+IF (C & 16) <> 0 THEN
+  IF G = 0 THEN
+    SETIO ALETA           ' un solo golpe (T_ALETA la suelta a los 0,3 s)
+    G = 1
+  ENDIF
+ELSE
+  G = 0
+ENDIF
+
+'========== Fn #9 MAN_OFF ==========
+' Al salir de manual (selector, PARO o seta): todo lo manual a cero
+DM[111] = DM[111] + 1     ' contador de cortes: el ESP32 borra sus ordenes al verlo cambiar
+DM[120] = 0
+CLRIO MAN_CT03
+CLRIO MAN_AV
+CLRIO MAN_ZAR
+CLRIO MAN_CT01
+G = 0
+T = 0
